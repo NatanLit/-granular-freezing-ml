@@ -140,6 +140,25 @@ T_r values are log10 T_r(3000) MAE in dex.
   - `model_vs_setmean` in `results/nscan.csv` uses a 5-seed mean that includes the run itself, so it still carries
     about σ/√5 of noise.
 
+## Demo (`src/demo_v4.py`): parameters → forecast → comparison with the full DSMC
+```
+.venv/Scripts/python.exe v4/src/demo_v4.py --Tt0 100 --theta0 0.1 --mu_k 0.01 --seeds 5 --png v4/figs/demo_v4_weak.png
+```
+- The forecast uses no DSMC: fast theory, then the saved v4 model.
+- The full DSMC is run only for the comparison, with several seeds in parallel (seed numbers never used in the dataset),
+  because the model predicts the typical value and single runs scatter around it.
+- Also printed: the expected error from test 5 for the predicted regime, and a warning outside the training range.
+
+Examples, against the mean of 5 DSMC seeds:
+
+| example | DSMC f / T_r(3000) | v4 f / T_r(3000) | theory T_r(3000) | speedup |
+|---|---|---|---|---|
+| Table 3 run A of the paper: T_t(0)=100, θ0=0.1, μ_k=0.01 (weak freezing) | 0.171 % / 9.58e-4 | 0.206 % / 1.07e-3 (×1.11) | 2.6e-7 (×0.0003) | 126× |
+| T_t(0)=500, θ0=0.3, μ_k=0.007 (strong freezing) | 56.9 % / 2.79 | 56.2 % / 2.56 (×0.92) | 1.75 (×0.62) | 263× |
+
+The paper's Table 3 gives 0.17 % and 9.5e-4 for run A. Speedups are for a single forecast and include the model's
+first-call overhead. Figures: `figs/demo_v4_weak.png`, `figs/demo_v4.png`.
+
 ## Commands (from the project root; PowerShell: set `$env:GG_RUN_DIR="..."` first)
 ```
 GG_RUN_DIR=v4/data/runs_test5 .venv/Scripts/python.exe v2/src/gen_dataset.py --sets 3207:3607 --seeds 5   # test 5
