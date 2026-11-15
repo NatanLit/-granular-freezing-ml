@@ -24,3 +24,9 @@ that counts is the paired one on test 5.
 
 Reported whatever the outcome: the v4 ML ensemble without the stacker, theory alone, errors by regime, and within ×2.
 Decision rule: if claim 1 fails, v3 stays the main result and v4 is reported as a negative result.
+
+## Addendum (written before the curve check on test 5): curves T_t(t), T_r(t), TASK optional item
+Model `src/curves_v4.py`: boosting predicts the correction to the theory at 23 output times. Settings were fixed in
+advance, with no tuning. CV (5 grouped folds), mean over times: T_r 0.042 dex vs theory 0.716; T_t 0.003 vs 0.036.
+Secondary check on test 5. Test 5 was already opened for f and T_r(3000), but never for curves, and nothing is tuned on
+it. Claim: ML has a lower curve error than the theory alone for both T_t and T_r, averaged over the output times.
