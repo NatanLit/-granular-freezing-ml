@@ -1,0 +1,55 @@
+t_obs=1 done
+t_obs=3 done
+t_obs=10 done
+t_obs=30 done
+Traceback (most recent call last):
+  File "C:\Users\User\Desktop\ML for AI CON\src\gru.py", line 179, in <module>
+    main()
+  File "C:\Users\User\Desktop\ML for AI CON\src\gru.py", line 175, in main
+    print(df.groupby('t_obs').agg(['mean', 'std'])[['f_mae_pp', 'Tr_mae_dex', 'Tr_within2']].round(3).to_string())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\generic.py", line 2275, in aggregate
+    result = op.agg()
+             ^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\apply.py", line 353, in agg
+    return self.agg_list_like()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\apply.py", line 475, in agg_list_like
+    return self.agg_or_apply_list_like(op_name="agg")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\apply.py", line 1869, in agg_or_apply_list_like
+    keys, results = self.compute_list_like(op_name, selected_obj, kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\apply.py", line 534, in compute_list_like
+    new_res = getattr(colg, op_name)(func, *args, **kwargs)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\generic.py", line 479, in aggregate
+    ret = self._aggregate_multiple_funcs(func, *args, **kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\generic.py", line 537, in _aggregate_multiple_funcs
+    results[key] = self.aggregate(func, *args, **kwargs)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\generic.py", line 471, in aggregate
+    return getattr(self, func)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\groupby.py", line 2078, in mean
+    return self._cython_agg_general(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\groupby.py", line 1587, in _cython_agg_general
+    new_mgr = data.grouped_reduce(array_func)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\internals\managers.py", line 2329, in grouped_reduce
+    res = func(arr)
+          ^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\groupby.py", line 1559, in array_func
+    result = self._grouper._cython_operation(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\ops.py", line 1030, in _cython_operation
+    return cy_op.cython_operation(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\groupby\ops.py", line 569, in cython_operation
+    return values._groupby_op(
+           ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\User\Desktop\ML for AI CON\.venv\Lib\site-packages\pandas\core\arrays\base.py", line 3080, in _groupby_op
+    raise TypeError(
+TypeError: dtype 'str' does not support operation 'mean'

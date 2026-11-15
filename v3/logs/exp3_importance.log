@@ -1,0 +1,26 @@
+20 fits in 218s
+                                               d_f_mae_pp  d_Tr_mae_dex
+t_obs with_theory family                                               
+1.0   False       DSMC K(t) (spin kurtosis)         0.138         0.050
+                  DSMC T_r(t)                      10.934         1.318
+                  DSMC T_t(t)                       0.438         0.028
+                  DSMC f(t) (fast-spin share)       8.817         0.566
+                  parameters                        9.671         1.274
+      True        DSMC K(t) (spin kurtosis)         0.148         0.216
+                  DSMC T_r(t)                       0.593         0.188
+                  DSMC T_t(t)                       0.025         0.011
+                  DSMC f(t) (fast-spin share)       0.013         0.043
+                  parameters                        0.480         0.385
+                  theory                           26.817         2.419
+10.0  False       DSMC K(t) (spin kurtosis)         0.138         0.538
+                  DSMC T_r(t)                       4.699         2.316
+                  DSMC T_t(t)                       0.301         0.047
+                  DSMC f(t) (fast-spin share)      21.797         0.230
+                  parameters                        0.650         0.211
+      True        DSMC K(t) (spin kurtosis)         0.121         0.465
+                  DSMC T_r(t)                       2.400         2.140
+                  DSMC T_t(t)                       0.030         0.035
+                  DSMC f(t) (fast-spin share)       3.777         0.091
+                  parameters                        0.353         0.154
+                  theory                           21.757         0.454
+ALLDONE

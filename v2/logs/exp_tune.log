@@ -1,0 +1,27 @@
+train/val 10035 runs, 2007 sets
+720 fits in 394s -> results/cv_tune.csv
+C:\Users\User\Desktop\ML for AI CON\v2\src\exp.py:138: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
+  fb = (m / m.min()).mean(1).idxmin(); tb = (t / t.min()).mean(1).idxmin()
+C:\Users\User\Desktop\ML for AI CON\v2\src\exp.py:138: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
+  fb = (m / m.min()).mean(1).idxmin(); tb = (t / t.min()).mean(1).idxmin()
+C:\Users\User\Desktop\ML for AI CON\v2\src\exp.py:141: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
+  print('f   top-5:\n', m.loc[(m / m.min()).mean(1).sort_values().index[:5]].round(3).to_string())
+C:\Users\User\Desktop\ML for AI CON\v2\src\exp.py:142: Pandas4Warning: Starting with pandas version 4.0 all arguments of mean will be keyword-only.
+  print('Tr  top-5:\n', t.loc[(t / t.min()).mean(1).sort_values().index[:5]].round(3).to_string())
+f   top-5:
+ t_obs          1.0    10.0
+f_variant hp              
+sq        13  1.233  0.377
+          15  1.242  0.377
+          23  1.311  0.356
+          11  1.325  0.355
+          19  1.298  0.366
+Tr  top-5:
+ t_obs               1.0    10.0
+Tr_loss        hp              
+absolute_error 11  0.180  0.130
+               23  0.180  0.132
+               22  0.182  0.133
+               10  0.183  0.132
+               9   0.184  0.132
+best: {'f_variant': 'sq', 'f_hp': {'learning_rate': 0.06, 'max_leaf_nodes': 15, 'min_samples_leaf': 10, 'max_iter': 1000}, 'Tr_loss': 'absolute_error', 'Tr_hp': {'learning_rate': 0.03, 'max_leaf_nodes': 63, 'min_samples_leaf': 40, 'max_iter': 1000}, 'cv_f_mae_pp': {1.0: 1.233, 10.0: 0.377}, 'cv_Tr_mae_dex': {1.0: 0.18, 10.0: 0.13}, 'note': 'selected on CV (1 repeat x 5 folds), train/val only'}

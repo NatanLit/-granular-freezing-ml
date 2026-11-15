@@ -1,0 +1,47 @@
+boosting inference 0.104 ms/run (2 models)
+61 final fits in 236s
+theory_only                  f 4.834 pp  T_r 2.131 dex  x2 45%  speedup 217.1x
+theory_linear                f 6.274 pp  T_r 1.775 dex  x2 17%  speedup 217.1x
+ridge_params_thrich          f 2.098 pp  T_r 0.439 dex  x2 50%  speedup 216.6x
+gbr_params                   f 1.692 pp  T_r 0.187 dex  x2 82%  speedup nanx
+gbr_params_thrich            f 0.323 pp  T_r 0.148 dex  x2 87%  speedup 215.9x
+delta_thrich                 f 0.307 pp  T_r 0.151 dex  x2 86%  speedup 215.9x
+gru_theory                   f 0.195 pp  T_r 0.168 dex  x2 84%  speedup 216.6x
+ens_nodsmc                   f 0.213 pp  T_r 0.146 dex  x2 87%  speedup 215.5x
+gbr|N2000|t0.3               f 0.339 pp  T_r 0.153 dex  x2 86%  speedup 92.0x
+gru|N2000|t0.3               f 0.288 pp  T_r 0.146 dex  x2 86%  speedup 92.2x
+ens|N2000|t0.3               f 0.248 pp  T_r 0.140 dex  x2 86%  speedup 91.9x
+ens3|N2000|t0.3              f 0.211 pp  T_r 0.144 dex  x2 86%  speedup 91.8x
+gbr|N2000|t1                 f 0.352 pp  T_r 0.153 dex  x2 86%  speedup 49.0x
+gru|N2000|t1                 f 0.299 pp  T_r 0.149 dex  x2 86%  speedup 49.0x
+ens|N2000|t1                 f 0.259 pp  T_r 0.142 dex  x2 87%  speedup 49.0x
+ens3|N2000|t1                f 0.215 pp  T_r 0.145 dex  x2 86%  speedup 48.9x
+gbr|N2000|t3                 f 0.322 pp  T_r 0.149 dex  x2 86%  speedup 27.0x
+gru|N2000|t3                 f 0.274 pp  T_r 0.146 dex  x2 86%  speedup 27.0x
+ens|N2000|t3                 f 0.234 pp  T_r 0.140 dex  x2 87%  speedup 27.0x
+ens3|N2000|t3                f 0.200 pp  T_r 0.144 dex  x2 87%  speedup 27.0x
+gbr|N2000|t10                f 0.318 pp  T_r 0.146 dex  x2 86%  speedup 15.2x
+gru|N2000|t10                f 0.246 pp  T_r 0.141 dex  x2 87%  speedup 15.2x
+ens|N2000|t10                f 0.229 pp  T_r 0.137 dex  x2 86%  speedup 15.2x
+ens3|N2000|t10               f 0.196 pp  T_r 0.142 dex  x2 86%  speedup 15.2x
+gbr|N20000|t0.3              f 0.338 pp  T_r 0.151 dex  x2 86%  speedup 23.3x
+gru|N20000|t0.3              f 0.293 pp  T_r 0.148 dex  x2 86%  speedup 23.3x
+ens|N20000|t0.3              f 0.247 pp  T_r 0.140 dex  x2 87%  speedup 23.3x
+ens3|N20000|t0.3             f 0.206 pp  T_r 0.145 dex  x2 86%  speedup 23.3x
+gbr|N20000|t1                f 0.341 pp  T_r 0.146 dex  x2 87%  speedup 9.6x
+gru|N20000|t1                f 0.282 pp  T_r 0.143 dex  x2 86%  speedup 9.6x
+ens|N20000|t1                f 0.243 pp  T_r 0.137 dex  x2 87%  speedup 9.6x
+ens3|N20000|t1               f 0.205 pp  T_r 0.142 dex  x2 87%  speedup 9.6x
+gbr|N20000|t3                f 0.326 pp  T_r 0.141 dex  x2 88%  speedup 4.8x
+gru|N20000|t3                f 0.271 pp  T_r 0.143 dex  x2 86%  speedup 4.8x
+ens|N20000|t3                f 0.222 pp  T_r 0.134 dex  x2 87%  speedup 4.8x
+ens3|N20000|t3               f 0.189 pp  T_r 0.140 dex  x2 87%  speedup 4.8x
+gbr|N20000|t10               f 0.289 pp  T_r 0.130 dex  x2 88%  speedup 2.7x
+gru|N20000|t10               f 0.252 pp  T_r 0.137 dex  x2 87%  speedup 2.7x
+ens|N20000|t10               f 0.214 pp  T_r 0.125 dex  x2 88%  speedup 2.7x
+ens3|N20000|t10              f 0.181 pp  T_r 0.133 dex  x2 87%  speedup 2.7x
+fast vs original theory on the test sets: max |diff| 8.6e-05 dex; original ODE median 1.49s, fast 0.052s
+v2_no_dsmc                   f 0.330 pp  T_r 0.159 dex  x2 86%  speedup 7.7x
+v2_gru_t1                    f 0.455 pp  T_r 0.144 dex  x2 86%  speedup 10.0x
+v2_ens_t10                   f 0.241 pp  T_r 0.128 dex  x2 88%  speedup 2.0x
+done in 301s -> C:\Users\User\Desktop\ML for AI CON\v3\results

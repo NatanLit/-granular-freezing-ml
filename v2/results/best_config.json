@@ -1,0 +1,25 @@
+{
+ "f_variant": "sq",
+ "f_hp": {
+  "learning_rate": 0.06,
+  "max_leaf_nodes": 15,
+  "min_samples_leaf": 10,
+  "max_iter": 1000
+ },
+ "Tr_loss": "absolute_error",
+ "Tr_hp": {
+  "learning_rate": 0.03,
+  "max_leaf_nodes": 63,
+  "min_samples_leaf": 40,
+  "max_iter": 1000
+ },
+ "cv_f_mae_pp": {
+  "1.0": 1.233,
+  "10.0": 0.377
+ },
+ "cv_Tr_mae_dex": {
+  "1.0": 0.18,
+  "10.0": 0.13
+ },
+ "note": "selected on CV (1 repeat x 5 folds), train/val only"
+}

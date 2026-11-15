@@ -1,0 +1,23 @@
+4000 fragments to do, 13 workers
+[200/4000 67s] last: set2635 N=5000 wall=4.63s
+[400/4000 116s] last: set2778 N=5000 wall=4.52s
+[600/4000 161s] last: set2474 N=5000 wall=3.98s
+[800/4000 203s] last: set2739 N=2000 wall=1.40s
+[1000/4000 242s] last: set2630 N=5000 wall=3.26s
+[1200/4000 279s] last: set2755 N=2000 wall=1.97s
+[1400/4000 315s] last: set2503 N=2000 wall=1.39s
+[1600/4000 348s] last: set2679 N=2000 wall=2.13s
+[1800/4000 380s] last: set2649 N=5000 wall=2.85s
+[2000/4000 408s] last: set2745 N=5000 wall=1.84s
+[2200/4000 435s] last: set2756 N=5000 wall=2.19s
+[2400/4000 460s] last: set2620 N=5000 wall=1.82s
+[2600/4000 482s] last: set2753 N=5000 wall=2.23s
+[2800/4000 503s] last: set2785 N=5000 wall=1.89s
+[3000/4000 522s] last: set2592 N=5000 wall=1.55s
+[3200/4000 538s] last: set2800 N=5000 wall=1.22s
+[3400/4000 553s] last: set2408 N=5000 wall=0.96s
+[3600/4000 567s] last: set2421 N=5000 wall=1.17s
+[3800/4000 578s] last: set2408 N=2000 wall=0.52s
+[4000/4000 585s] last: set2680 N=2000 wall=0.23s
+finished in 585s
+DONE

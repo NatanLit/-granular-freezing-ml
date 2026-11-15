@@ -1,0 +1,2 @@
+brackets A,B at 300 random states (T in 1e-9..3e4): max relative diff 2.4e-04
+200 sets: max |diff| of log10 T_t, T_r over the whole grid 5.7e-05 dex; ODE wall median 0.054 s (original, stored: 1.59 s)
