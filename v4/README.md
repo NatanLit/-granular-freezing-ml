@@ -142,7 +142,7 @@ T_r values are log10 T_r(3000) MAE in dex.
 
 ## Curves T_t(t), T_r(t) (TASK optional item; `src/curves_v4.py`, `results/curves_*.csv`, `figs/curves_v4.png`)
 - **What is forecast.** The whole cooling curve from t ≈ 1 to 3000, at 23 output times, without DSMC.
-- **Model.** At each time, boosting predicts the correction to the fast theory, separately for log10 T_t and log10 T_r.
+- **Model** (`models/v4_curves.joblib`, 342 MB, not in git: rebuilt in ~1 min by `curves_v4.py test`). At each time, boosting predicts the correction to the fast theory, separately for log10 T_t and log10 T_r.
   Inputs are the v4 inputs. Settings were fixed in advance, with no tuning.
 - **Claim written before the test-5 check:** `docs/PREREG_v4.md`, addendum, committed before the run. Test 5 had not
   been used for curves before.
