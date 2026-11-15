@@ -18,7 +18,7 @@ All three claims hold:
 - T_r is better; its CI lies below 0, but the gain is small.
 - The speedup is ≥ 100×.
 
-Full table with regimes: `results/test5_metrics.md`. Figures: `figs/versions_v4.png`, `figs/pred_vs_dsmc_v4.png`.
+Full table with regimes: `results/test5_metrics.md`. Figures (`src/plots_v4.py`, `src/report_v4.py`): `figs/v2_vs_v4.png`, `figs/pred_vs_dsmc_v4.png`, `figs/regimes_v4.png`, `figs/nscan_v4.png`, `figs/versions_v4.png` (v3 vs v4, paired).
 
 **How to read it.** The gain comes mostly from more data (the v3 learning curve was still falling), not from a new
 method. It is mostly in f (−23 %). For T_r the gain is 0.006 dex, which is about 4 %.
