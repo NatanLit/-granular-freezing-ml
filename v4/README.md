@@ -33,13 +33,39 @@ method. It is mostly in f (−23 %). For T_r the gain is 0.006 dex, which is abo
 | > 10 % | 0.024 | 0.487 |
 
 The 0 < f ≤ 1 % regime (about ×1.75 in T_r) is the hardest one. Its error is at the level of the DSMC seed-to-seed
-spread. For f = 0 the theory alone (0.141) is still slightly better than the stacked model (0.161).
+spread.
+
+**Where v4 is worse than the theory: f(3000) = 0.** In this regime (661 runs, a third of test 5) the theory alone gives
+0.141 dex and v4 0.161. The gate should defer to the theory here but does not fully. This was found after the test,
+so it is not fixed on test 5 (a fix would need a new test). In practice, when v4 predicts f = 0, use the theory T_r.
+
+**Does the theory curve matter? Params-only baseline** (`src/baseline_test5.py`, `results/test5_baseline.csv`):
+boosting on the 3 parameters only, trained on the same 5207 sets. This is a post-hoc secondary comparison, asked for
+by the review and not preregistered.
+
+| model | f MAE [pp] (CI) | T_r MAE [dex] (CI) | within ×2 | T_r: f = 0 / 0 < f ≤ 1 % / f > 1 % |
+|---|---|---|---|---|
+| params-only boosting | 1.229 (0.960–1.537) | 0.170 (0.148–0.192) | 84 % | 0.206 / 0.291 / 0.076 |
+| v4 final | 0.157 (0.118–0.198) | 0.124 (0.103–0.145) | 89 % | 0.161 / 0.243 / 0.028 |
+
+With the theory curve the f error is 8× smaller and the T_r error 27 % smaller, so the theory input is essential.
+
+**Where the speed and the accuracy come from.** The speed comes from the fast theory: the ODE takes 0.056 s, about
+99 % of the forecast time. The accuracy comes from the ML: theory alone gives 4.0 pp, theory + ML 0.16 pp. The training
+dataset is a one-off cost of ~106 CPU-h, and it pays off after ~25 000 forecasts. A single 3-parameter scan rarely needs
+that many, so the dataset is worth it when the model is reused.
+
+**Warning for users.** For weak freezing (0 < f ≤ 1 %), T_r forecasts carry about ±0.25 dex (×1.75). Runs with f near
+0 can be misclassified as f = 0 and the other way round.
 
 **Speed and cost.**
 - Fast theory ODE: median 0.056 s. Inference: 0.38 ms. Full DSMC: median 12.2 s.
 - These are wall times on one PC (16 cores) under load. The speedup is DSMC wall / (ODE + inference), per run.
 - The train/val dataset cost 105.6 CPU-h (26 035 runs). One forecast saves 15 s on average, so the dataset pays off after
   ~25 000 forecasts. For v3 this was ~12 000, because v4 has twice the data.
+
+**Test history.** Tests 2, 3 and 4 were each opened once, for v2, v3 and v3b. Each was then added to the training data
+of the next version. Test 5 is the only test v4 has seen, and it was opened once.
 
 ## What changed against v3
 - Data:
@@ -92,14 +118,27 @@ T_r values are log10 T_r(3000) MAE in dex.
 
 - **The seed noise drops by ×0.70–0.71 when N doubles, which is exactly 1/√2.** It is finite-N noise of the DSMC itself:
   T_r(3000) here is set by a few tens of fast rotators.
-- **The v4 error drops with it, by 17–22 %, without retraining.** Most of the weak-freezing error is noise in the DSMC
-  "truth", not a model miss. The model's own part stays small, about 0.06–0.08 dex.
+- **The v4 error drops with it, by 17–22 %, without retraining.** The model did not get better; the DSMC "truth" it
+  is compared against got cleaner. A rough split of the error into noise and model, in quadrature (model² ≈ error² − noise²),
+  gives:
+  - 0 < f ≤ 0.1 %: model part ≈ 0.07 dex at 20k and ≈ 0.085 at 40k;
+  - 0.1–1 %: model part ≈ 0.045 dex at both N.
+
+  So at N = 20 000 the seed noise is the larger part of the error. At N = 40 000 the model's own part is about as large
+  as the noise. The weak-freezing error is therefore partly noise in the DSMC truth and partly a real model miss of about
+  0.05–0.08 dex, and doubling N would not remove that part.
 - **No systematic N effect.** The set-mean log10 T_r(3000) shifts by +0.004 ± 0.015 and +0.006 ± 0.005 dex between N = 40k and 20k,
   and the mean f is the same. So the N = 20 000 labels are not biased, only noisier.
 - **The selection is easier than test 5.** It used predicted f > 0.05 %, so the noisiest near-zero sets are left out,
   and the absolute errors are lower than in the test-5 regime table.
-- **Cost:** DSMC median 10.8 s at N = 20k and 21.4 s at N = 40k. Training on N = 40 000 labels would halve the label noise
-  at twice the dataset cost.
+- **Cost:** DSMC median 10.8 s at N = 20k and 21.4 s at N = 40k. N = 40 000 labels would cut the label noise only by
+  √2 (×0.71) at twice the dataset cost. Since the model is trained with an MAE loss on 5 seeds per set, the gain is
+  doubtful.
+- **Details of the analysis:**
+  - Regimes are binned by the noisy N = 20 000 set mean f.
+  - 4 of the 150 picked sets had a set mean f > 1 % and are only in the "all picked" row.
+  - `model_vs_setmean` in `results/nscan.csv` uses a 5-seed mean that includes the run itself, so it still carries
+    about σ/√5 of noise.
 
 ## Commands (from the project root; PowerShell: set `$env:GG_RUN_DIR="..."` first)
 ```
