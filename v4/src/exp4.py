@@ -284,7 +284,7 @@ def lcurve(a):
     Xh, _ = data.features(meta, R, 1., 'hist+params')
     Xs = dict(nodsmc=np.column_stack([P, thr]), params_only=P, frag_t1=np.column_stack([Xh, thr, C.theory_frag(Tt, Tr, R, 1.)]))
     fo = C.folds(groups, 1)
-    NS = (50, 100, 250, 500, 1000) if a.smoke else (100, 250, 500, 1000, 1500, 1925)
+    NS = (50, 100, 250, 500, 1000) if a.smoke else (100, 250, 500, 1000, 2000, 3000, 4165)   # v4: up to the whole train part of a fold (0.8 x 5207 sets)
 
     def job(m, n, k, tr, te):
         ug = np.unique(groups[tr]); n = min(n, len(ug))

@@ -18,7 +18,7 @@ All three claims hold:
 - T_r is better; its CI lies below 0, but the gain is small.
 - The speedup is ≥ 100×.
 
-Full table with regimes: `results/test5_metrics.md`. Figures (`src/plots_v4.py`, `src/report_v4.py`): `figs/v2_vs_v4.png`, `figs/pred_vs_dsmc_v4.png`, `figs/regimes_v4.png`, `figs/nscan_v4.png`, `figs/versions_v4.png` (v3 vs v4, paired).
+Full table with regimes: `results/test5_metrics.md`. Figures (`src/plots_v4.py`, `src/report_v4.py`): `figs/v2_vs_v4.png`, `figs/pred_vs_dsmc_v4.png`, `figs/regimes_v4.png`, `figs/nscan_v4.png`, `figs/versions_v4.png` (v3 vs v4, paired), `figs/ladder_v4.png` and `figs/analyses_v4.png` (feedback analyses redone on the v4 data, CV only).
 
 **How to read it.** The gain comes mostly from more data (the v3 learning curve was still falling), not from a new
 method. It is mostly in f (−23 %). For T_r the gain is 0.006 dex, which is about 4 %.
@@ -170,6 +170,17 @@ T_r values are log10 T_r(3000) MAE in dex.
   - `model_vs_setmean` in `results/nscan.csv` uses a 5-seed mean that includes the run itself, so it still carries
     about σ/√5 of noise.
 
+## Feedback analyses redone on the v4 data (CV only, 5207 sets; `exp4.py base|screen|extrap|lcurve|importance`)
+| analysis | v3 (2407 sets) | v4 (5207 sets) |
+|---|---|---|
+| theory alone, f / T_r | 4.84 pp / 2.23 dex | 4.90 pp / 2.21 dex |
+| boosting on params only | 2.10 pp / 0.198 dex | 1.32 pp / 0.165 dex |
+| final ensemble (v4: tuned + gate) | 0.227 pp / 0.147 dex | 0.174 pp / 0.122 dex |
+| screening AUC (logistic, params + theory) | 1.000 | 1.000; DSMC time skipped 30 / 38 / 52 % at 0.1 / 1 / 10 % |
+| extrapolation error vs interpolation | ×1.2–2.5 | ×1.7–2.3 (still 4–11× below the theory) |
+| learning curve, f (params + theory) | 0.35 pp at 1925 sets | 0.33 pp at 2000, 0.25 pp at 4165 sets (still falling) |
+| feature families (T_r, model with DSMC start t ≤ 10) | T_r(t) ≫ K(t) ≈ theory | same: T_r(t) 2.16, theory 0.48, K(t) 0.46, params 0.16 dex |
+
 ## Curves T_t(t), T_r(t) (TASK optional item; `src/curves_v4.py`, `results/curves_*.csv`, `figs/curves_v4.png`)
 - **What is forecast.** The whole cooling curve from t ≈ 1 to 3000, at 23 output times, without DSMC.
 - **Model** (`models/v4_curves.joblib`, 342 MB, not in git: rebuilt in ~1 min by `curves_v4.py test`). At each time, boosting predicts the correction to the fast theory, separately for log10 T_t and log10 T_r.
@@ -224,6 +235,8 @@ GG_RUN_DIR=v4/data/runs_ext   .venv/Scripts/python.exe v2/src/gen_dataset.py --s
 .venv/Scripts/python.exe v4/src/eval_test5.py --dry-run    # code check on 400 extension sets (no test data)
 .venv/Scripts/python.exe v4/src/eval_test5.py              # ONE-SHOT test 5 + models/v4_models.joblib (done 2026-11-15)
 .venv/Scripts/python.exe v4/src/report_v4.py               # verify shipped model, per-model speedup, break-even, table, figs
+.venv/Scripts/python.exe v4/src/exp4.py base               # then screen, extrap, lcurve, importance: feedback analyses on CV
+.venv/Scripts/python.exe v4/src/plots_v4.py                # figures v2_vs_v4, regimes, nscan, curves, ladder, analyses
 .venv/Scripts/python.exe v4/src/curves_v4.py cv            # then: curves_v4.py test (curves on test 5) + plots_v4.py
 .venv/Scripts/python.exe v4/src/nscan.py select           # then: GG_NSCAN_N=40000 ... nscan.py gen --N 40000 (and 20000); nscan.py analyze
 ```

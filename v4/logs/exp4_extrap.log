@@ -1,0 +1,22 @@
+18 fits in 29s
+param  side       model                              setting  n_runs  f_mae_pp  Tr_mae_dex
+  Tt0 above      nodsmc                        extrapolation    5210     0.623       0.271
+  Tt0 above      nodsmc interpolation (same runs, 5-fold CV)    5210     0.373       0.145
+  Tt0 above theory_only                          no training    5210     6.093       2.307
+  Tt0 above     frag_t1                        extrapolation    5210     0.906       0.240
+  Tt0 above     frag_t1 interpolation (same runs, 5-fold CV)    5210     0.337       0.138
+  Tt0 below      nodsmc                        extrapolation    5210     0.322       0.236
+  Tt0 below      nodsmc interpolation (same runs, 5-fold CV)    5210     0.099       0.140
+  Tt0 below theory_only                          no training    5210     2.340       1.879
+  Tt0 below     frag_t1                        extrapolation    5210     0.330       0.267
+  Tt0 below     frag_t1 interpolation (same runs, 5-fold CV)    5210     0.097       0.139
+ mu_k above      nodsmc                        extrapolation    5210     0.055       0.353
+ mu_k above      nodsmc interpolation (same runs, 5-fold CV)    5210     0.026       0.155
+ mu_k above theory_only                          no training    5210     0.277       1.541
+ mu_k above     frag_t1                        extrapolation    5210     0.071       0.303
+ mu_k above     frag_t1 interpolation (same runs, 5-fold CV)    5210     0.027       0.150
+ mu_k below      nodsmc                        extrapolation    5210     1.231       0.183
+ mu_k below      nodsmc interpolation (same runs, 5-fold CV)    5210     0.365       0.081
+ mu_k below theory_only                          no training    5210     8.048       1.965
+ mu_k below     frag_t1                        extrapolation    5210     1.106       0.188
+ mu_k below     frag_t1 interpolation (same runs, 5-fold CV)    5210     0.355       0.080

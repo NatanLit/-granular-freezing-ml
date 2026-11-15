@@ -3,12 +3,14 @@
   figs/regimes_v4.png : test 5, T_r and f error by freezing regime: theory alone, v4, + DSMC seed-noise level
   figs/curves_v4.png  : T_t(t), T_r(t) curves on test 5: error vs t and three example runs
   figs/nscan_v4.png   : weak freezing, N = 20 000 vs 40 000: seed noise and v4 error fall together (feedback f < 1 %)
-Usage: python v4/src/plots_v4.py"""
+  figs/ladder_v4.png  : CV on the v4 data, from theory alone to theory + ML (feedback: simple alternatives)
+  figs/analyses_v4.png: CV on the v4 data: screening, learning curve, extrapolation, feature families
+Usage: python v4/src/plots_v4.py [function names, e.g. ladder analyses]"""
 import sys
 from pathlib import Path
 import numpy as np
 import pandas as pd
-import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt; import matplotlib.ticker
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as Cm  # noqa: E402
@@ -109,4 +111,75 @@ def curves():
     fig.tight_layout(); fig.savefig(FIGS / 'curves_v4.png'); plt.close(fig)
 
 
-v2_vs_v4(); regimes(); nscan(); curves(); print('ok: figs/v2_vs_v4.png, regimes_v4.png, nscan_v4.png, curves_v4.png')
+def ladder():
+    """CV on the 5207 v4 train/val sets (exp4.py base / core, same grouped folds 5 x 3): from theory alone to theory + ML."""
+    d = pd.read_csv(RES / 'cv_base.csv').groupby('model', sort=False)[['f_mae_pp', 'Tr_mae_dex']].agg(['mean', 'std'])
+    core = pd.read_csv(RES / 'cv_core.csv').groupby('model', sort=False)[['f_mae_pp', 'Tr_mae_dex']].agg(['mean', 'std'])
+    d.loc['v4_final'] = core.loc['stacked']
+    order = [('theory_only', 'theory\nalone'), ('theory_scalar', 'theory\n+ 1 num.'), ('theory_linear', 'theory\n+ 2 num.'),
+             ('ridge_params_thrich', 'linear\nparams\n+ theory'), ('gbr_params', 'boosting\nparams\nonly'),
+             ('gbr_params_thrich', 'boosting\nparams\n+ theory'), ('gru_theory', 'GRU over\ntheory\ncurve'), ('v4_final', 'v4 final\n(tuned\nensemble\n+ gate)')]
+    cols = [C['theory']] * 3 + [C['last']] + [C['params']] + [C['hist']] * 2 + [C['extra']]
+    fig, ax = plt.subplots(1, 2, figsize=(12, 4.4)); x = np.arange(len(order))
+    for j, (col, lab) in enumerate((('f_mae_pp', 'f(3000) MAE [pp]'), ('Tr_mae_dex', r'$\log_{10}T_r(3000)$ MAE [dex]'))):
+        v = [d.loc[k, (col, 'mean')] for k, _ in order]; s = [d.loc[k, (col, 'std')] for k, _ in order]
+        ax[j].bar(x, v, yerr=s, color=cols, width=0.62, capsize=2, edgecolor='white'); ax[j].set_yscale('log')
+        ax[j].yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f'{v:g}'))
+        ax[j].yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+        for xi, vi in zip(x, v):
+            ax[j].text(xi, vi * 1.15, f'{vi:.2f}' if vi >= 1 else f'{vi:.3f}', ha='center', fontsize=7)
+        ax[j].set_xticks(x); ax[j].set_xticklabels([o[1] for o in order], fontsize=7); ax[j].set_ylabel(lab + ' (log scale)')
+    fig.suptitle('grouped CV on the v4 data (5207 sets, 5 folds × 3 repeats), no DSMC in any model: '
+                 'simple corrections of the theory fail, ML on top of it works', fontsize=9)
+    fig.tight_layout(); fig.savefig(FIGS / 'ladder_v4.png'); plt.close(fig)
+
+
+def analyses():
+    """CV on the v4 data: (a) screening, (b) learning curve, (c) extrapolation, (d) feature families."""
+    fig, ax = plt.subplots(2, 2, figsize=(10, 7.6))
+    s = pd.read_csv(RES / 'cv_screen.csv'); s = s[(s.model == 'logreg') & (s.feats == 'params_thrich')]
+    s = s.groupby('threshold')[['dsmc_time_skipped', 'ideal_time_skipped', 'roc_auc', 'recall']].mean().reset_index()
+    x = np.arange(len(s)); a = ax[0, 0]
+    a.bar(x - 0.18, 100 * s.dsmc_time_skipped, 0.36, color=C['extra'], label=f'model (recall ≥ {s.recall.min():.2f})')
+    a.bar(x + 0.18, 100 * s.ideal_time_skipped, 0.36, color='0.75', label='ideal classifier')
+    for xi, r in zip(x, s.itertuples()):
+        a.text(xi - 0.18, 100 * r.dsmc_time_skipped + 1, f'{1/(1-r.dsmc_time_skipped):.1f}×', ha='center', fontsize=7)
+    a.set_xticks(x); a.set_xticklabels([f'f > {100*t:g} %\nAUC {auc:.3f}' for t, auc in zip(s.threshold, s.roc_auc)], fontsize=8)
+    a.set_ylabel('DSMC time skipped in a scan [%]'); a.legend(fontsize=7.5, loc='upper left')
+    a.set_ylim(0, 100 * max(s.dsmc_time_skipped.max(), s.ideal_time_skipped.max()) * 1.25)
+    a.set_title('(a) screening "will it freeze?" (CV, logistic on params + theory)', fontsize=9)
+    lc = pd.read_csv(RES / 'cv_lcurve.csv').groupby(['model', 'n_sets']).f_mae_pp.agg(['mean', 'std']).reset_index(); a = ax[0, 1]
+    for mname, c, lab in (('params_only', C['params'], 'params only'), ('nodsmc', C['theory'], 'params + theory (no DSMC)'),
+                          ('frag_t1', C['hist'], 'params + theory + DSMC start t≤1')):
+        q = lc[lc.model == mname]; a.errorbar(q.n_sets, q['mean'], q['std'], c=c, marker='o', ms=4, capsize=2, label=lab)
+    a.axvline(1925, c='0.6', lw=0.8, ls=':'); a.text(1925, a.get_ylim()[1] * 0.8, ' v3 data', fontsize=7, color='0.4')
+    a.set_xscale('log'); a.set_yscale('log'); a.set_xlabel('number of training parameter sets'); a.set_ylabel('f(3000) MAE [pp]')
+    a.xaxis.set_minor_locator(matplotlib.ticker.NullLocator()); a.yaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    a.set_xticks([100, 250, 500, 1000, 2000, 4165]); a.set_xticklabels(['100', '250', '500', '1000', '2000', '4165'])
+    a.set_yticks([0.2, 0.3, 0.5, 1, 2, 5]); a.set_yticklabels(['0.2', '0.3', '0.5', '1', '2', '5'])
+    a.legend(fontsize=7.5); a.set_title('(b) learning curve (CV, boosting)', fontsize=9)
+    e = pd.read_csv(RES / 'cv_extrap.csv'); e = e[e.model == 'nodsmc']; a = ax[1, 0]
+    keys = [('Tt0', 'above', '$T_t(0)$ above\n80 % quantile'), ('Tt0', 'below', '$T_t(0)$ below\n20 % quantile'),
+            ('mu_k', 'above', r'$\mu_k$ above' + '\n80 % quantile'), ('mu_k', 'below', r'$\mu_k$ below' + '\n20 % quantile')]
+    x = np.arange(len(keys))
+    for j, (setting, c, lab) in enumerate((('interpolation (same runs, 5-fold CV)', '0.7', 'inside training range'),
+                                           ('extrapolation', C['last_T'], 'outside training range'))):
+        v = [e[(e.param == p) & (e.side == sd) & (e.setting == setting)].Tr_mae_dex.iloc[0] for p, sd, _ in keys]
+        a.bar(x + (j - 0.5) * 0.36, v, 0.36, color=c, label=lab)
+    a.set_xticks(x); a.set_xticklabels([k[2] for k in keys], fontsize=8); a.set_ylabel(r'$\log_{10}T_r(3000)$ MAE [dex]')
+    a.legend(fontsize=7.5); a.set_title('(c) extrapolation, no-DSMC model (CV)', fontsize=9)
+    im = pd.read_csv(RES / 'cv_importance.csv')
+    im = im[(im.t_obs == 10) & im.with_theory].groupby('family')[['d_f_mae_pp', 'd_Tr_mae_dex']].mean().sort_values('d_Tr_mae_dex')
+    a = ax[1, 1]; y = np.arange(len(im))
+    a.barh(y, im.d_Tr_mae_dex.clip(lower=1e-3), color=[C['extra'] if 'K(t)' in i else C['params'] for i in im.index]); a.set_xscale('log')
+    a.set_yticks(y); a.set_yticklabels(im.index, fontsize=8); a.set_xlabel(r'$T_r$ error increase when the family is permuted [dex]')
+    a.set_title('(d) feature families, model with DSMC start t≤10 + theory (CV)', fontsize=9)
+    fig.suptitle('additional checks requested in the feedback, on the v4 data (5207 parameter sets, grouped CV)', fontsize=9.5)
+    fig.tight_layout(); fig.savefig(FIGS / 'analyses_v4.png'); plt.close(fig)
+
+
+if __name__ == '__main__':
+    only = sys.argv[1:]
+    for fn in (v2_vs_v4, regimes, nscan, curves, ladder, analyses):
+        if not only or fn.__name__ in only:
+            fn(); print('ok', fn.__name__, flush=True)

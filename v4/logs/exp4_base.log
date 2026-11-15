@@ -1,0 +1,15 @@
+150 fits in 356s
+                    f_mae_pp        Tr_mae_dex        Tr_within2       
+                        mean    std       mean    std       mean    std
+model                                                                  
+theory_only            4.903  0.243      2.214  0.084      0.450  0.017
+theory_scalar          4.937  0.258      2.171  0.032      0.039  0.003
+theory_linear          6.387  0.246      1.821  0.037      0.159  0.011
+ridge_params          14.489  0.406      0.762  0.017      0.239  0.012
+ridge_params_thrich    1.963  0.078      0.441  0.009      0.464  0.014
+gbr_params             1.317  0.099      0.165  0.008      0.850  0.010
+gbr_params_thv2        0.260  0.027      0.139  0.006      0.876  0.008
+gbr_params_thrich      0.240  0.025      0.131  0.006      0.882  0.007
+delta_thrich           0.306  0.047      0.132  0.006      0.878  0.006
+gru_theory             0.192  0.020      0.153  0.006      0.860  0.008
+ens_nodsmc             0.176  0.017      0.134  0.006      0.879  0.008
