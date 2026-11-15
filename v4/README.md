@@ -54,6 +54,21 @@ on the borderline sets.
 - **A hard rule does not help.** Using the theory when the gate is confident (P(freeze) < τ) makes CV worse
   (0.122 → 0.126 at τ = 0.1). Where the gate is confident, v4 is already better than the theory (0.037 vs 0.051).
 
+**Borderline flag** (variant chosen by the team; `src/borderline_v4.py`, `results/borderline.csv`).
+- **Rule.** v4 warns when the gate probability P(f(3000) > 0) is between 0.1 and 0.9. The thresholds were fixed in
+  advance and not tuned.
+- **Meaning.** In such a regime, whether particles freeze is random in the DSMC itself, so a single run can differ from
+  the forecast by orders of magnitude.
+- **"Borderline set"** = a parameter set where some seeds froze and others did not.
+
+| | flagged runs | borderline runs caught | flagged runs that are borderline | T_r MAE flagged / not flagged [dex] | within ×2 flagged / not flagged |
+|---|---|---|---|---|---|
+| CV (26 035 runs) | 7.5 % | 62 % | 79 % | 0.626 / 0.081 | 32 % / 94 % |
+| test 5 (2000 runs) | 9.0 % | 77 % | 83 % | 0.658 / 0.071 | 27 % / 96 % |
+
+Without the flagged runs, v4 is accurate to ~0.07 dex (×1.18) for T_r(3000). The flag is a warning, not a correction:
+the headline numbers above include all runs. The demo prints it and shows the expected error of flagged runs.
+
 **Does the theory curve matter? Params-only baseline** (`src/baseline_test5.py`, `results/test5_baseline.csv`):
 boosting on the 3 parameters only, trained on the same 5207 sets. This is a post-hoc secondary comparison, asked for
 by the review and not preregistered.
@@ -186,7 +201,7 @@ the curve model follows this fully. This is the same f = 0 case where v4 is weak
 - The forecast uses no DSMC: fast theory, then the saved v4 model.
 - The full DSMC is run only for the comparison, with several seeds in parallel (seed numbers never used in the dataset),
   because the model predicts the typical value and single runs scatter around it.
-- Also printed: the expected error from test 5 for the predicted regime, and a warning outside the training range.
+- Also printed: the expected error from test 5 for the predicted regime, the borderline warning, and a warning outside the training range.
 
 Examples, against the mean of 5 DSMC seeds:
 
@@ -194,9 +209,10 @@ Examples, against the mean of 5 DSMC seeds:
 |---|---|---|---|---|
 | Table 3 run A of the paper: T_t(0)=100, θ0=0.1, μ_k=0.01 (weak freezing) | 0.171 % / 9.58e-4 | 0.206 % / 1.07e-3 (×1.11) | 2.6e-7 (×0.0003) | 126× |
 | T_t(0)=500, θ0=0.3, μ_k=0.007 (strong freezing) | 56.9 % / 2.79 | 56.2 % / 2.56 (×0.92) | 1.75 (×0.62) | 263× |
+| borderline set from test 5: T_t(0)=53.03, θ0=0.0143, μ_k=0.00573 (flag on, P = 0.33) | 0.002 % / 2.1e-6 (seeds: 2.5e-7 … 3.7e-5) | 0.002 % / 3.6e-6 (×1.71) | 2.6e-7 (×0.125) | 110× |
 
 The paper's Table 3 gives 0.17 % and 9.5e-4 for run A. Speedups are for a single forecast and include the model's
-first-call overhead. Figures: `figs/demo_v4_weak.png`, `figs/demo_v4.png`.
+first-call overhead. Figures: `figs/demo_v4_weak.png`, `figs/demo_v4.png`, `figs/demo_v4_borderline.png`. In the borderline example the 5 seeds with the same parameters span ×150 in T_r(3000): some follow the theory, some keep a few frozen rotators.
 
 ## Commands (from the project root; PowerShell: set `$env:GG_RUN_DIR="..."` first)
 ```

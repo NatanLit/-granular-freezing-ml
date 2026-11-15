@@ -24,6 +24,7 @@ import fast_theory  # noqa: E402
 from gen_dataset import FIXED, N_PART, TMAX, touts, BOUNDS, Model, dsmc  # noqa: E402
 from eval_test5 import V4  # noqa: E402
 
+BORDER = (0.1, 0.9)       # borderline flag on the gate probability P(f > 0), chosen by the team, fixed in advance
 SEED0 = 900_000_000          # demo seeds: never used by the dataset (dataset seeds = 1000 * set_id + k, set_id < 8000)
 REG = [('f = 0', 0, 0), ('0 < f <= 1 %', 1e-12, 0.01), ('1 % < f <= 10 %', 0.01 + 1e-12, 0.1), ('f > 10 %', 0.1 + 1e-12, 1.)]
 
@@ -64,13 +65,19 @@ def main():
     cost = t_ode + t_ml
     f_hat, y_hat, p = float(out['f'][0]), float(out['y_stacked'][0]), float(out['p_freeze'][0])
     reg, eT, eF, nreg = expected_error(f_hat)
+    border = BORDER[0] < p < BORDER[1]
+    if border:     # expected T_r error for flagged runs on test 5 (results/borderline.csv, src/borderline_v4.py)
+        b = pd.read_csv(C.RES / 'borderline.csv').set_index('data').loc['test 5 (400 sets)']
+        eT, nreg, reg = float(b.Tr_mae_flagged), int(b.flagged), 'borderline flag'
     print(f'\nFORECAST (no DSMC): theory ODE {t_ode*1e3:.0f} ms + model {t_ml*1e3:.1f} ms = {cost:.3f} s   (model load {t_load:.1f} s, once)')
     print(f'  P(particles still frozen at t=3000) = {p:.2f}')
     print(f'  {"theory alone":14s} T_r(3000) = {10**lTr[-1]:.3e}')
     print(f'  {"v4":14s} f(3000) = {100*f_hat:.3f} %   T_r(3000) = {10**y_hat:.3e}')
-    print(f'  expected error (test 5, predicted regime "{reg}", {nreg} runs): f +-{eF:.3f} pp, T_r +-{eT:.3f} dex (x{10**eT:.2f})')
-    if f_hat < 5e-4:
-        print('  note: v4 predicts no freezing; there the theory T_r is slightly more accurate (test 5: 0.141 vs 0.161 dex)')
+    print(f'  expected error (test 5, "{reg}", {nreg} runs): f +-{eF:.3f} pp, T_r +-{eT:.3f} dex (x{10**eT:.2f})')
+    if border:
+        print(f'  WARNING: borderline regime (0.1 < P = {p:.2f} < 0.9). Whether particles freeze is random in the DSMC itself:\n'
+              f'  for these parameters some seeds freeze and some do not, so T_r(3000) of a single run can differ from the\n'
+              f'  forecast by orders of magnitude. The forecast is a typical value, not a single-run prediction.')
     if a.no_full:
         return
 
@@ -105,14 +112,15 @@ def main():
     ax[0].errorbar([xf], [10 ** y_hat], yerr=[[10 ** y_hat - 10 ** (y_hat - eT)], [10 ** (y_hat + eT) - 10 ** y_hat]], fmt='*', c=CL['hist'],
                    ms=13, mec='black', mew=.5, capsize=3, label=f'v4 forecast $T_r(3000)$ ± expected error ({t_one/cost:.0f}× faster)')
     ax[1].errorbar([xf], [100 * f_hat], yerr=[[min(eF, 100 * f_hat)], [eF]], fmt='*', c=CL['hist'], ms=13, mec='black', mew=.5, capsize=3,
-                   label=f'v4 forecast f = {100*f_hat:.2f} % ± {eF:.2f} pp')
+                   label=f'v4 forecast f = {100*f_hat:.3f} % ± {eF:.3f} pp')
     fmin = min([100 * f_hat] + [100 * x for x in f_t if x > 0] or [1e-2])
     ax[1].set_yscale('log'); ax[1].set_ylim(max(fmin / 5, 1e-3), 150)    # log axis: weak freezing (0.1 %) stays visible
     ax[0].set_xlabel('t'); ax[1].set_xlabel('t'); ax[0].set_ylabel('temperature')
     ax[1].set_ylabel(r'share of particles with $\sigma|\omega|/2>v_S$ [%]')
     ax[0].legend(fontsize=7, frameon=False, loc='lower left'); ax[1].legend(fontsize=7, frameon=False, loc='best')
     fig.suptitle(f'v4 demo (no DSMC in the forecast): $T_t(0)$={a.Tt0:g}, θ0={a.theta0:g}, $μ_k$={a.mu_k:g}  |  DSMC mean: '
-                 f'f={100*f_t.mean():.2f} %, $T_r(3000)$={10**y_t.mean():.2e}  |  v4: f={100*f_hat:.2f} %, $T_r(3000)$={10**y_hat:.2e}', fontsize=8.5)
+                 f'f={100*f_t.mean():.3f} %, $T_r(3000)$={10**y_t.mean():.2e}  |  v4: f={100*f_hat:.3f} %, $T_r(3000)$={10**y_hat:.2e}'
+                 + (f'\nBORDERLINE regime, P(freezing) = {p:.2f}: the outcome of a single run is random' if border else ''), fontsize=8.5)
     Path(a.png).parent.mkdir(exist_ok=True); fig.tight_layout(); fig.savefig(a.png, dpi=150); print('plot:', a.png)
 
 
