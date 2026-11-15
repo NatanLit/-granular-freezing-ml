@@ -76,6 +76,31 @@ spread. For f = 0 the theory alone (0.141) is still slightly better than the sta
   the same parameter box. Extrapolation was checked on CV only, in v3, with an error 1.2–2.5× larger outside the box.
 - No industrial claims.
 
+## Feedback item "f < 1 %": N = 40 000 check (`src/nscan.py`, `results/nscan.csv`)
+Question: is the T_r(3000) error for weak freezing a model miss, or DSMC finite-N seed noise?
+- Sets: 150 new Sobol sets (5607..7606, never used anywhere), picked by the v4 PREDICTION 0.05 % < f ≤ 1 % (no DSMC labels
+  used). Each set was run with 5 seeds at N = 20 000 and at N = 40 000.
+- Physics as in TASK, only N changes. These runs are used for this check only; nothing was trained on them.
+- Seed noise = error of predicting a run by the mean of the other 4 seeds of the same set, divided by √1.25.
+
+| regime (set mean f, N = 20 000) | sets | seed noise N = 20k | seed noise N = 40k | v4 error N = 20k | v4 error N = 40k |
+|---|---|---|---|---|---|
+| 0 < f ≤ 0.1 % | 31 | 0.137 | 0.096 | 0.155 | 0.128 |
+| 0.1 < f ≤ 1 % | 115 | 0.071 | 0.050 | 0.086 | 0.067 |
+
+T_r values are log10 T_r(3000) MAE in dex.
+
+- **The seed noise drops by ×0.70–0.71 when N doubles, which is exactly 1/√2.** It is finite-N noise of the DSMC itself:
+  T_r(3000) here is set by a few tens of fast rotators.
+- **The v4 error drops with it, by 17–22 %, without retraining.** Most of the weak-freezing error is noise in the DSMC
+  "truth", not a model miss. The model's own part stays small, about 0.06–0.08 dex.
+- **No systematic N effect.** The set-mean log10 T_r(3000) shifts by +0.004 ± 0.015 and +0.006 ± 0.005 dex between N = 40k and 20k,
+  and the mean f is the same. So the N = 20 000 labels are not biased, only noisier.
+- **The selection is easier than test 5.** It used predicted f > 0.05 %, so the noisiest near-zero sets are left out,
+  and the absolute errors are lower than in the test-5 regime table.
+- **Cost:** DSMC median 10.8 s at N = 20k and 21.4 s at N = 40k. Training on N = 40 000 labels would halve the label noise
+  at twice the dataset cost.
+
 ## Commands (from the project root; PowerShell: set `$env:GG_RUN_DIR="..."` first)
 ```
 GG_RUN_DIR=v4/data/runs_test5 .venv/Scripts/python.exe v2/src/gen_dataset.py --sets 3207:3607 --seeds 5   # test 5
@@ -86,6 +111,7 @@ GG_RUN_DIR=v4/data/runs_ext   .venv/Scripts/python.exe v2/src/gen_dataset.py --s
 .venv/Scripts/python.exe v4/src/eval_test5.py --dry-run    # code check on 400 extension sets (no test data)
 .venv/Scripts/python.exe v4/src/eval_test5.py              # ONE-SHOT test 5 + models/v4_models.joblib (done 2026-11-15)
 .venv/Scripts/python.exe v4/src/report_v4.py               # verify shipped model, per-model speedup, break-even, table, figs
+.venv/Scripts/python.exe v4/src/nscan.py select           # then: GG_NSCAN_N=40000 ... nscan.py gen --N 40000 (and 20000); nscan.py analyze
 ```
 Raw DSMC runs are not in the git repository; the commands above regenerate them (fixed seeds).
 
