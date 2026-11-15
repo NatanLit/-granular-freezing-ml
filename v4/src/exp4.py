@@ -35,9 +35,13 @@ CFG = json.loads((C.V2 / 'results' / 'best_config.json').read_text())   # v2 CV-
 DEF = dict(learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=20, l2_regularization=1e-3, max_iter=400, early_stopping=False)
 
 
+BEST_JSON = C.RES / 'best_v4.json'      # chosen from cv_tune.csv (written by hand after 'tune', see docs)
+BEST = json.loads(BEST_JSON.read_text()) if BEST_JSON.exists() else dict(gru_hp={}, every=2, f_hp={}, Tr_hp={})
+
+
 def gbr_pair(X, f, y, tr, te, seed, clip=True):
-    mf = HistGradientBoostingRegressor(random_state=seed, **{**DEF, **CFG['f_hp']}).fit(X[tr], f[tr])
-    my = HistGradientBoostingRegressor(loss=CFG['Tr_loss'], random_state=seed, **{**DEF, **CFG['Tr_hp']}).fit(X[tr], y[tr])
+    mf = HistGradientBoostingRegressor(random_state=seed, **{**DEF, **CFG['f_hp'], **BEST['f_hp']}).fit(X[tr], f[tr])
+    my = HistGradientBoostingRegressor(loss=CFG['Tr_loss'], random_state=seed, **{**DEF, **CFG['Tr_hp'], **BEST['Tr_hp']}).fit(X[tr], y[tr])
     pf = mf.predict(X[te])
     return (np.clip(pf, 0, 1) if clip else pf), my.predict(X[te])
 
@@ -344,6 +348,47 @@ def gate(a):
     print('cuts chosen:', df[df.model == 'hard gate T_r'].cut.value_counts().to_dict(), flush=True)
 
 
+# ---------------------------------------------------------------- core: the final v4 recipe on CV (tuned settings)
+def core(a):
+    """ens_nodsmc (boosting params + rich theory, GRU over the theory curve) with the tuned settings, gate P(f>0),
+    nested stacking of (ML, theory, P, params) for log T_r; 5 folds x 3 repeats. Saves OOF (all repeats) for the stacker."""
+    meta, R, f, y, groups, Tt, Tr = setup(a.smoke)
+    X = np.column_stack([C.params(meta), C.theory_rich(Tt, Tr)]); th2 = C.theory_v2(Tt, Tr); y_th = th2[:, 1]
+    S = gru3.theory_seq(Tt, Tr, every=BEST['every'])
+    fo = C.folds(groups, 1 if a.smoke else 3)
+
+    def job(name, r, k, tr, te):
+        if name == 'gbr':
+            pf, py = gbr_pair(X, f, y, tr, te, 100 * r + k)
+        else:
+            pf, py = gru_pair(S, X, f, y, groups, tr, te, 100 * r + k, **BEST['gru_hp'])
+        return name, r, k, te, pf, py
+
+    t0 = time.time()
+    jobs = sorted([(n, r, k, tr, te) for n in ('gru', 'gbr') for r, k, tr, te in fo], key=lambda j: j[0] != 'gru')
+    out = Parallel(n_jobs=a.workers)(delayed(job)(*j) for j in jobs)
+    P = gate_prob(X, f > 0, fo, a.workers)
+    oof = {}
+    for n, r, k, te, pf, py in out:
+        oof.setdefault((n, r), [np.full(len(f), np.nan), np.full(len(f), np.nan)]); oof[(n, r)][0][te], oof[(n, r)][1][te] = pf, py
+    rows = []
+    for r, k, tr, te in fo:
+        ml = [(oof[('gbr', r)][i] + oof[('gru', r)][i]) / 2 for i in (0, 1)]; p = P[r]
+        Z = np.column_stack([ml[1], y_th, p, ml[1] - y_th, X[:, :3]])
+        st = HistGradientBoostingRegressor(loss='absolute_error', random_state=k, learning_rate=0.05, max_leaf_nodes=15,
+                                           min_samples_leaf=40, max_iter=300, early_stopping=False).fit(Z[tr], y[tr])
+        for name, pf, py in (('gbr', *oof[('gbr', r)]), ('gru', *oof[('gru', r)]), ('ens', *ml),
+                             ('stacked', ml[0], ml[1])):
+            if name == 'stacked':
+                py = ml[1].copy(); py[te] = st.predict(Z[te])
+            rows.append(dict(model=name, repeat=r, fold=k, **metrics(f[te], pf[te], y[te], py[te])))
+    df = pd.DataFrame(rows)
+    save(df, 'core', {**{f'{n}__r{r}': np.stack(v) for (n, r), v in oof.items()}, **{f'p_r{r}': v for r, v in P.items()},
+                      'f': f, 'y': y, 'groups': groups})
+    print(f'{len(out)} fits in {time.time()-t0:.0f}s, settings {BEST}')
+    print(df.groupby('model', sort=False)[['f_mae_pp', 'Tr_mae_dex', 'Tr_within2']].agg(['mean', 'std']).round(4).to_string(), flush=True)
+
+
 # ---------------------------------------------------------------- tune: GRU over the theory curve and boosting (no-DSMC)
 GRU_GRID = {'v3': {}, 'h64': dict(h=64), 'h128': dict(h=128), 'h64_lr1e-3': dict(h=64, lr=1e-3), 'h64_2layers': dict(h=64, layers=2),
             'h64_head128': dict(h=64, head=128), 'h64_batch128': dict(h=64, batch=128), 'h64_every1': dict(h=64, every=1)}
@@ -380,7 +425,7 @@ def tune(a):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['base', 'screen', 'extrap', 'importance', 'frag', 'lcurve', 'gate', 'tune'])
+    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['base', 'screen', 'extrap', 'importance', 'frag', 'lcurve', 'gate', 'tune', 'core'])
     ap.add_argument('--workers', type=int, default=13); ap.add_argument('--smoke', action='store_true'); ap.add_argument('--no-ext', action='store_true')
     a = ap.parse_args(); EXT = not a.no_ext
     if a.smoke:
