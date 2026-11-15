@@ -22,3 +22,4 @@ v4/data/frag_*.npz
 # scratch outputs
 **/results/smoke/
 **/results/dryrun/
+v4/data/exact/

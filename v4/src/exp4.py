@@ -9,7 +9,7 @@ the v3 final test (runs_test3) is never loaded here. Same model protocol for f a
   importance : grouped permutation importance of feature families (feedback 4)
   frag    : fragment models vs fragment length and particle number N (speed/accuracy trade-off)
 
-Usage: python v3/src/exp3.py <mode> [--workers 13] [--smoke]   -> v3/results/cv_<mode>.csv (+ oof_<mode>.npz)
+Usage: python v4/src/exp4.py <mode> [--workers 13] [--smoke] [--no-ext]   -> v4/results/cv_<mode>.csv (+ oof_<mode>.npz)
 """
 import os
 for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
@@ -351,7 +351,10 @@ def gate(a):
 # ---------------------------------------------------------------- core: the final v4 recipe on CV (tuned settings)
 def core(a):
     """ens_nodsmc (boosting params + rich theory, GRU over the theory curve) with the tuned settings, gate P(f>0),
-    nested stacking of (ML, theory, P, params) for log T_r; 5 folds x 3 repeats. Saves OOF (all repeats) for the stacker."""
+    stacking of (ML, theory, P, params) for log T_r; 5 folds x 3 repeats. Saves OOF (all repeats) for the stacker.
+    NOT nested: the stacker of fold k is fit on OOF rows whose base models saw fold k, so the CV 'stacked' T_r is slightly
+    optimistic (second-order leak). The unbiased number is the one-shot test (test 5: 0.1235 dex vs CV 0.1225).
+    The row 'final: f GRU, T_r stacked' is a CV alternative that was NOT chosen (ensemble f is better)."""
     meta, R, f, y, groups, Tt, Tr = setup(a.smoke)
     X = np.column_stack([C.params(meta), C.theory_rich(Tt, Tr)]); th2 = C.theory_v2(Tt, Tr); y_th = th2[:, 1]
     S = gru3.theory_seq(Tt, Tr, every=BEST['every'])
@@ -382,6 +385,8 @@ def core(a):
             if name == 'stacked':
                 py = ml[1].copy(); py[te] = st.predict(Z[te])
             rows.append(dict(model=name, repeat=r, fold=k, **metrics(f[te], pf[te], y[te], py[te])))
+        # f from the GRU alone (it is the best f model on CV), T_r from the stacked ensemble
+        rows.append(dict(model='final: f GRU, T_r stacked', repeat=r, fold=k, **metrics(f[te], oof[('gru', r)][0][te], y[te], py[te])))
     df = pd.DataFrame(rows)
     save(df, 'core', {**{f'{n}__r{r}': np.stack(v) for (n, r), v in oof.items()}, **{f'p_r{r}': v for r, v in P.items()},
                       'f': f, 'y': y, 'groups': groups})
@@ -400,33 +405,42 @@ GBR_GRID = {'v2cfg': ({}, {}),
             'Tr_leaf31': ({}, dict(max_leaf_nodes=31, min_samples_leaf=20))}
 
 
+GRU_GRID2 = {'h64_batch128': dict(h=64, batch=128), 'h128_batch128': dict(h=128, batch=128),
+             'h64_2layers_batch128': dict(h=64, layers=2, batch=128), 'h64_batch128_head128': dict(h=64, batch=128, head=128)}
+GBR_GRID2 = {'v2cfg': ({}, {}), 'f_l2_1': (dict(l2_regularization=1.0), {}),
+             'f_leaf31_l2_1': (dict(max_leaf_nodes=31, min_samples_leaf=20, l2_regularization=1.0), {})}
+
+
 def tune(a):
     meta, R, f, y, groups, Tt, Tr = setup(a.smoke)
     P = C.params(meta); thr = C.theory_rich(Tt, Tr); X = np.column_stack([P, thr])
     fo = C.folds(groups, 1)
 
-    def job(kind, name, r, k, tr, te):
+    def job(kind, name, cfg, r, k, tr, te):
         if kind == 'gru':
-            hp = dict(GRU_GRID[name]); every = hp.pop('every', 2)
+            hp = dict(cfg); every = hp.pop('every', 2)
             pf, py = gru_pair(gru3.theory_seq(Tt, Tr, every=every), X, f, y, groups, tr, te, 100 * r + k, **hp)
         else:
-            hf, hy = GBR_GRID[name]
+            hf, hy = cfg
             mf = HistGradientBoostingRegressor(random_state=k, **{**DEF, **CFG['f_hp'], **hf}).fit(X[tr], f[tr])
             my = HistGradientBoostingRegressor(loss=CFG['Tr_loss'], random_state=k, **{**DEF, **CFG['Tr_hp'], **hy}).fit(X[tr], y[tr])
             pf, py = np.clip(mf.predict(X[te]), 0, 1), my.predict(X[te])
         return dict(kind=kind, config=name, fold=k, **metrics(f[te], pf, y[te], py))
 
-    jobs = [('gru', n) for n in GRU_GRID] + [('gbr', n) for n in GBR_GRID]
+    global GRU_GRID, GBR_GRID
+    if a.round2:
+        GRU_GRID, GBR_GRID = GRU_GRID2, GBR_GRID2
+    jobs = [('gru', n, GRU_GRID[n]) for n in GRU_GRID] + [('gbr', n, GBR_GRID[n]) for n in GBR_GRID]
     t0 = time.time()
-    rows = Parallel(n_jobs=a.workers)(delayed(job)(kd, n, r, k, tr, te) for kd, n in jobs for r, k, tr, te in fo)
-    df = pd.DataFrame(rows); save(df, 'tune')
+    rows = Parallel(n_jobs=a.workers)(delayed(job)(kd, n, cfg, r, k, tr, te) for kd, n, cfg in jobs for r, k, tr, te in fo)
+    df = pd.DataFrame(rows); save(df, 'tune2' if a.round2 else 'tune')
     print(f'{len(rows)} fits in {time.time()-t0:.0f}s')
     print(df.groupby(['kind', 'config'], sort=False)[['f_mae_pp', 'Tr_mae_dex']].agg(['mean', 'std']).round(3).to_string(), flush=True)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['base', 'screen', 'extrap', 'importance', 'frag', 'lcurve', 'gate', 'tune', 'core'])
-    ap.add_argument('--workers', type=int, default=13); ap.add_argument('--smoke', action='store_true'); ap.add_argument('--no-ext', action='store_true')
+    ap.add_argument('--workers', type=int, default=13); ap.add_argument('--smoke', action='store_true'); ap.add_argument('--no-ext', action='store_true'); ap.add_argument('--round2', action='store_true')
     a = ap.parse_args(); EXT = not a.no_ext
     if a.smoke:
         C.RES = C.OUT / 'results' / 'smoke'; C.RES.mkdir(parents=True, exist_ok=True)

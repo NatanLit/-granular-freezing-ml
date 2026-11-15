@@ -1,0 +1,94 @@
+# v4: the same theory + ML recipe, 2.2× more data, CV-tuned settings (main result)
+
+v1–v3 are not changed. v3 (`../v3`) is kept as the previous main result. It is the reference v4 is compared against.
+
+## Result (test 5, opened once, claims fixed before: `docs/PREREG_v4.md`)
+v4 and the shipped v3 model are evaluated on the same 2000 runs. 95 % CIs come from a paired bootstrap over parameter
+sets. T_r(3000) is the value at t = 3000, not a limit.
+
+| model | f MAE [pp] (CI) | log10 T_r(3000) MAE [dex] (CI) | within ×2 | median speedup |
+|---|---|---|---|---|
+| theory alone | 4.006 | 2.189 | 46 % | 213× |
+| v3 final (stacked) | 0.205 (0.153–0.263) | 0.129 (0.109–0.151) | 89 % | 211× |
+| **v4 final (stacked)** | **0.157 (0.118–0.198)** | **0.124 (0.103–0.145)** | **89 %** | **211×** |
+| v4 − v3 | −0.048 (−0.079…−0.022) | −0.0056 (−0.0100…−0.0013) | | |
+
+All three claims hold:
+- f is better; its CI lies below 0.
+- T_r is better; its CI lies below 0, but the gain is small.
+- The speedup is ≥ 100×.
+
+Full table with regimes: `results/test5_metrics.md`. Figures: `figs/versions_v4.png`, `figs/pred_vs_dsmc_v4.png`.
+
+**How to read it.** The gain comes mostly from more data (the v3 learning curve was still falling), not from a new
+method. It is mostly in f (−23 %). For T_r the gain is 0.006 dex, which is about 4 %.
+
+**Regimes (v4 final, T_r dex / f pp):**
+
+| regime | T_r [dex] | f [pp] |
+|---|---|---|
+| f = 0 | 0.161 | 0.001 |
+| 0 < f ≤ 1 % | 0.243 | 0.026 |
+| 1–10 % | 0.036 | 0.128 |
+| > 10 % | 0.024 | 0.487 |
+
+The 0 < f ≤ 1 % regime (about ×1.75 in T_r) is the hardest one. Its error is at the level of the DSMC seed-to-seed
+spread. For f = 0 the theory alone (0.141) is still slightly better than the stacked model (0.161).
+
+**Speed and cost.**
+- Fast theory ODE: median 0.056 s. Inference: 0.38 ms. Full DSMC: median 12.2 s.
+- These are wall times on one PC (16 cores) under load. The speedup is DSMC wall / (ODE + inference), per run.
+- The train/val dataset cost 105.6 CPU-h (26 035 runs). One forecast saves 15 s on average, so the dataset pays off after
+  ~25 000 forecasts. For v3 this was ~12 000, because v4 has twice the data.
+
+## What changed against v3
+- Data:
+  - Extension: new Sobol sets 3607..5606 × 5 seeds (10 000 runs, `data/runs_ext`).
+  - Train/val now has 5207 sets: v1 runs, the spent tests 2–4, and the extension.
+- Settings were tuned on CV only (`src/exp4.py tune`, `results/cv_tune*.csv`, `results/best_v4.json`; 3207 sets,
+  5 folds × 1 repeat, chosen before the extension was complete):
+  - GRU over the theory curve: hidden 64, batch 128.
+  - Boosting for f: 31 leaves, l2 1.0.
+  - Boosting for T_r: v2 setting.
+- The source of f was chosen on CV (`exp4.py core`, 5207 sets, 5 folds × 3 repeats). The ensemble gives 0.174 pp and
+  GRU alone 0.184 pp, so f comes from the ensemble. The CV row `final: f GRU, T_r stacked` is the alternative that was
+  not chosen.
+- Exact data cache (`common.load_exact`). The v2 loader caches run metadata with `DataFrame.to_json`, which rounds to
+  10 decimal places. For T_r(3000) ~ 1e-7 this changes log10 T_r by up to ~1e-4 dex, and a run read from the files
+  differs slightly from the same run read from the cache. Found by an assert in `eval_test5.py`. v4 uses its own exact
+  caches; v2/v3 caches are left as they were.
+  - Impact on old results: none on the test numbers, because test 4 was read from files (difference exactly 0, checked).
+  - Training/CV of v1–v3 used targets rounded by ≤ 1e-4 dex, which is negligible against MAE ~0.13 dex.
+
+## Known limits of the method (from the review, stated honestly)
+- **CV stacked T_r is slightly optimistic.** The stacker in CV is not nested: the base-model OOF rows it is fit on were
+  produced by models that saw the evaluation fold. The unbiased number is test 5 (0.1235 vs CV 0.1225, so the effect is
+  small).
+- **The stacker's inputs differ between training and use.** It is trained on repeat-0 OOF predictions (one seed, 80 % of
+  the data) but applied to 3-seed averages of models trained on 100 %. On test 5 stacking still helps (0.124 vs 0.133).
+- **The speedup column in `results/test5_metrics.csv` uses the v4 inference time for every row.** Per-model timings
+  are in `results/test5_metrics.md` (`src/report_v4.py`). Inference is < 0.4 ms against a 56 ms ODE, so the rows differ
+  by < 1 %.
+- **The prereg was not committed before the test was opened.** It was written to `docs/PREREG_v4.md` before the run
+  (log order: `logs/exp4_core.log`, then the prereg, then `logs/eval_test5.log`). The first commit containing it comes
+  after the test.
+- **Physics and range:** the same fixed physics (e = 0.98, b0 = 0, q = 0.4, μ_s = 0.12, v_S = 1, p = 2, N = 20 000) and
+  the same parameter box. Extrapolation was checked on CV only, in v3, with an error 1.2–2.5× larger outside the box.
+- No industrial claims.
+
+## Commands (from the project root; PowerShell: set `$env:GG_RUN_DIR="..."` first)
+```
+GG_RUN_DIR=v4/data/runs_test5 .venv/Scripts/python.exe v2/src/gen_dataset.py --sets 3207:3607 --seeds 5   # test 5
+GG_RUN_DIR=v4/data/runs_ext   .venv/Scripts/python.exe v2/src/gen_dataset.py --sets 3607:5607 --seeds 5   # extension
+.venv/Scripts/python.exe v4/src/theory_all.py --sets 3207:5607 --out v4/data/theory_fast_v4.npz
+.venv/Scripts/python.exe v4/src/exp4.py tune --no-ext      # then tune --no-ext --round2  -> results/best_v4.json
+.venv/Scripts/python.exe v4/src/exp4.py core               # CV of the final recipe -> results/cv_core.csv, oof_core.npz
+.venv/Scripts/python.exe v4/src/eval_test5.py --dry-run    # code check on 400 extension sets (no test data)
+.venv/Scripts/python.exe v4/src/eval_test5.py              # ONE-SHOT test 5 + models/v4_models.joblib (done 2026-11-15)
+.venv/Scripts/python.exe v4/src/report_v4.py               # verify shipped model, per-model speedup, break-even, table, figs
+```
+Raw DSMC runs are not in the git repository; the commands above regenerate them (fixed seeds).
+
+## Requires
+v2 code (`../v2/src`), v3 code, data and the shipped model (`../v3/src`, `../v3/data`, `../v3/models/v3_models.joblib`),
+and the v1 runs `../data/runs`.

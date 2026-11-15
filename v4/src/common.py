@@ -9,6 +9,7 @@ for _v in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
     os.environ.setdefault(_v, '1')
 import sys
 from pathlib import Path
+import glob, json
 import numpy as np
 import pandas as pd
 
@@ -30,6 +31,24 @@ THEORY_FILES = [V3 / 'data' / 'theory_fast.npz', V3 / 'data' / 'theory_fast_test
 NOTEST = 'test5 must not be loaded here'
 
 
+def load_exact(run_dir, cache):
+    """Same as v2 data.load, but the cache keeps meta at full float precision. v2 caches meta with DataFrame.to_json,
+    which rounds to 10 decimal places: T_r(3000) ~ 1e-7 then changes by up to ~1e-4 dex, and a run loaded from files
+    differs from the same run loaded from the cache. v4 uses its own caches (v4/data/exact/); v2/v3 caches are unchanged."""
+    run_dir = Path(run_dir); cache = OUT / 'data' / 'exact' / Path(cache).name
+    files = sorted(p for p in glob.glob(str(run_dir / 'set*_seed*.npz')) if not p.endswith('.tmp.npz'))
+    if cache.exists():
+        z = np.load(cache, allow_pickle=False)
+        if int(z['n']) == len(files):
+            return pd.DataFrame(json.loads(str(z['meta']))), z['R']
+    metas, outs = [], []
+    for p in files:
+        z = np.load(p); metas.append(json.loads(str(z['meta']))); outs.append(z['out'])
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    np.savez(cache, n=len(files), meta=json.dumps(metas), R=np.stack(outs))
+    return pd.DataFrame(metas), np.stack(outs)
+
+
 def _sort(meta, R):
     o = np.lexsort((meta.seed_idx.values, meta.set_id.values))
     return meta.iloc[o].reset_index(drop=True), R[o]
@@ -41,7 +60,7 @@ def trainval(ext=True):
     ms, Rs = [], []
     dirs = TRAIN_DIRS + ([EXT_DIR] if ext else [])
     for d, c in dirs:
-        m, R = data.load(run_dir=d, cache=c); ms.append(m); Rs.append(R)
+        m, R = load_exact(d, c); ms.append(m); Rs.append(R)
     meta = pd.concat(ms, ignore_index=True); R = np.concatenate(Rs)
     meta, R = _sort(meta, R)
     assert not set(meta.set_id) & set(TEST5_SETS), NOTEST
@@ -53,7 +72,7 @@ def trainval(ext=True):
 
 
 def test5():
-    m, R = data.load(run_dir=TEST5_DIR, cache=OUT / 'data' / 'test5_cache.npz')
+    m, R = load_exact(TEST5_DIR, OUT / 'data' / 'test5_cache.npz')
     m, R = _sort(m, R)
     assert set(m.set_id) <= set(TEST5_SETS)
     f, y = data.targets(m)
@@ -64,7 +83,7 @@ def frag(meta, N, dirs, cache_tag):
     """Small-N fragments aligned row by row with meta (same set_id, seed_idx)."""
     ms, Rs = [], []
     for j, d in enumerate(dirs):
-        m, R = data.load(run_dir=Path(d) / f'N{N}', cache=OUT / 'data' / f'{cache_tag}_N{N}_{j}.npz'); ms.append(m); Rs.append(R)
+        m, R = load_exact(Path(d) / f'N{N}', f'{cache_tag}_N{N}_{j}.npz'); ms.append(m); Rs.append(R)
     fm = pd.concat(ms, ignore_index=True); FR = np.concatenate(Rs)
     key = dict(zip(zip(fm.set_id, fm.seed_idx), range(len(fm))))
     idx = np.array([key[(s, k)] for s, k in zip(meta.set_id, meta.seed_idx)])

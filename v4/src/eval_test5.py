@@ -126,6 +126,7 @@ def main():
     rows, preds = [], []
     for name, pf, py in cands:
         m = metrics(ft, pf, yt, py)
+        # NOTE (review): cost uses the v4 inference time for every row; per-model speedups are in report_v4.py / test5_metrics.md
         r = dict(model=name, **m, speedup_med=float(np.median(tw / cost)), speedup_total=float(tw.sum() / cost.sum()), infer_ms=inf * 1e3)
         for rn, lo, hi in REGIMES:
             k = (ft >= lo) & (ft <= hi); r[f'Tr_{rn}'] = float(np.abs(py[k] - yt[k]).mean()); r[f'f_{rn}'] = float(100 * np.abs(pf[k] - ft[k]).mean()); r[f'n_{rn}'] = int(k.sum())
