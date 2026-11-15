@@ -18,7 +18,7 @@ All three claims hold:
 - T_r is better; its CI lies below 0, but the gain is small.
 - The speedup is ≥ 100×.
 
-Full table with regimes: `results/test5_metrics.md`. Figures (`src/plots_v4.py`, `src/report_v4.py`): `figs/v2_vs_v4.png`, `figs/pred_vs_dsmc_v4.png`, `figs/regimes_v4.png`, `figs/nscan_v4.png`, `figs/versions_v4.png` (v3 vs v4, paired), `figs/ladder_v4.png` and `figs/analyses_v4.png` (feedback analyses redone on the v4 data, CV only).
+Full table with regimes: `results/test5_metrics.md`. Figures (`src/plots_v4.py`, `src/report_v4.py`): `figs/v2_vs_v4.png`, `figs/pred_vs_dsmc_v4.png`, `figs/regimes_v4.png`, `figs/nscan_v4.png`, `figs/versions_v4.png` (v3 vs v4, paired), `figs/ladder_v4.png` and `figs/analyses_v4.png` (feedback analyses redone on the v4 data, CV only), `figs/history_v4.png` (TASK hypothesis on the v4 data).
 
 **How to read it.** The gain comes mostly from more data (the v3 learning curve was still falling), not from a new
 method. It is mostly in f (−23 %). For T_r the gain is 0.006 dex, which is about 4 %.
@@ -181,6 +181,30 @@ T_r values are log10 T_r(3000) MAE in dex.
 | learning curve, f (params + theory) | 0.35 pp at 1925 sets | 0.33 pp at 2000, 0.25 pp at 4165 sets (still falling) |
 | feature families (T_r, model with DSMC start t ≤ 10) | T_r(t) ≫ K(t) ≈ theory | same: T_r(t) 2.16, theory 0.48, K(t) 0.46, params 0.16 dex |
 
+## TASK hypothesis on the v4 data (`src/history_v4.py`, `results/cv_history.csv`, `figs/history_v4.png`)
+The hypothesis is about the information in the observed DSMC start, not about the v4 model (which uses no DSMC). It is
+tested with the v1 protocol on the v4 data: the same boosting for every input set, grouped CV 5 × 3, 5207 sets, test 5
+not used. Observables: T_t, T_r, f(t), K(t).
+
+| inputs (DSMC start t ≤ 10) | f MAE [pp] | T_r MAE [dex] |
+|---|---|---|
+| params only (M0) | 1.317 | 0.165 |
+| last T_t, T_r + params (M1-T) | 0.407 | 0.124 |
+| last 4 observables + params (M1) | 0.295 | 0.114 |
+| history of 4 observables + params (M2) | 0.280 | 0.115 |
+| params + theory (v4 inputs, no DSMC) | 0.240 | 0.131 |
+| + last state of the DSMC start | 0.200 | 0.113 |
+| + history of the DSMC start | 0.197 | 0.114 |
+
+Results:
+- **Shape of the spin distribution:** f(t) and K(t) cut the f error by 27 % against the two temperatures.
+- **History vs last state, for f:** −0.015 pp at t ≤ 10 (better in 14/15 splits) and −0.055 pp at t ≤ 1 (13/15).
+- **History vs last state, for T_r:** no gain (better in 4/15 and 1/15 splits).
+- **Verdict:** the hypothesis holds for f and not for T_r, the same as in v1.
+- **With the theory:** the history adds nothing over the last state (better in 4–9/15 splits). The DSMC start up to
+  t = 10 still helps a bit: f −17 %, T_r −14 %, better in 15/15 splits. It costs the speed, though: ~3× instead of
+  ~200×. The v4 final model without DSMC gives 0.174 pp / 0.122 dex.
+
 ## Curves T_t(t), T_r(t) (TASK optional item; `src/curves_v4.py`, `results/curves_*.csv`, `figs/curves_v4.png`)
 - **What is forecast.** The whole cooling curve from t ≈ 1 to 3000, at 23 output times, without DSMC.
 - **Model** (`models/v4_curves.joblib`, 342 MB, not in git: rebuilt in ~1 min by `curves_v4.py test`). At each time, boosting predicts the correction to the fast theory, separately for log10 T_t and log10 T_r.
@@ -236,6 +260,7 @@ GG_RUN_DIR=v4/data/runs_ext   .venv/Scripts/python.exe v2/src/gen_dataset.py --s
 .venv/Scripts/python.exe v4/src/eval_test5.py              # ONE-SHOT test 5 + models/v4_models.joblib (done 2026-11-15)
 .venv/Scripts/python.exe v4/src/report_v4.py               # verify shipped model, per-model speedup, break-even, table, figs
 .venv/Scripts/python.exe v4/src/exp4.py base               # then screen, extrap, lcurve, importance: feedback analyses on CV
+.venv/Scripts/python.exe v4/src/history_v4.py             # TASK hypothesis (history vs last state) on the v4 data, CV
 .venv/Scripts/python.exe v4/src/plots_v4.py                # figures v2_vs_v4, regimes, nscan, curves, ladder, analyses
 .venv/Scripts/python.exe v4/src/curves_v4.py cv            # then: curves_v4.py test (curves on test 5) + plots_v4.py
 .venv/Scripts/python.exe v4/src/nscan.py select           # then: GG_NSCAN_N=40000 ... nscan.py gen --N 40000 (and 20000); nscan.py analyze

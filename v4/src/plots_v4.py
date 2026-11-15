@@ -5,6 +5,7 @@
   figs/nscan_v4.png   : weak freezing, N = 20 000 vs 40 000: seed noise and v4 error fall together (feedback f < 1 %)
   figs/ladder_v4.png  : CV on the v4 data, from theory alone to theory + ML (feedback: simple alternatives)
   figs/analyses_v4.png: CV on the v4 data: screening, learning curve, extrapolation, feature families
+  figs/history_v4.png : TASK hypothesis (history vs last state of the DSMC start) on the v4 data, with and without theory
 Usage: python v4/src/plots_v4.py [function names, e.g. ladder analyses]"""
 import sys
 from pathlib import Path
@@ -178,8 +179,39 @@ def analyses():
     fig.tight_layout(); fig.savefig(FIGS / 'analyses_v4.png'); plt.close(fig)
 
 
+def history():
+    """TASK hypothesis on the v4 data (history_v4.py, CV 5 x 3): top = v1 protocol at t_obs = 10; bottom = with theory."""
+    d = pd.read_csv(RES / 'cv_history.csv').groupby(['t_obs', 'kind'])[['f_mae_pp', 'Tr_mae_dex']].agg(['mean', 'std'])
+    fig, ax = plt.subplots(2, 2, figsize=(11, 7.6))
+    groups = [('params', None, 'M0\nparams', C['params']), ('last_T', 'last_T+params', 'M1-T\nlast T', C['last_T']),
+              ('last', 'last+params', 'M1\nlast 4 obs', C['last']), ('hist', 'hist+params', 'M2\nhistory', C['hist'])]
+    for j, (col, lab) in enumerate((('f_mae_pp', 'f(3000) MAE [pp]'), ('Tr_mae_dex', r'$\log_{10}T_r(3000)$ MAE [dex]'))):
+        a = ax[0, j]; w = 0.38
+        for i, (k1, k2, name, c) in enumerate(groups):
+            for o, k, hatch in ((-w / 2 if k2 else 0, k1, None), (w / 2, k2, '//')):
+                if k is None:
+                    continue
+                m, s = d.loc[(10., k), (col, 'mean')], d.loc[(10., k), (col, 'std')]
+                a.bar(i + o, m, w, yerr=s, color=c, hatch=hatch, edgecolor='white', capsize=2)
+                a.text(i + o, m + s + (0.03 if j == 0 else 0.004), f'{m:.2f}' if j == 0 else f'{m:.3f}', ha='center', fontsize=7)
+        a.set_xticks(range(len(groups))); a.set_xticklabels([g[2] for g in groups], fontsize=8); a.set_ylabel(lab)
+        a.bar(0, 0, color='0.6', label='observables only'); a.bar(0, 0, color='0.6', hatch='//', edgecolor='white', label='+ parameters')
+        a.legend(fontsize=7.5); a.set_title(f'(a) TASK protocol (as in v1), DSMC start t ≤ 10' if j == 0 else '(b) same, T_r(3000)', fontsize=9)
+        a = ax[1, j]; kinds = [('params+theory', 'params + theory\n(= v4 inputs)', C['theory']), ('last+params+theory', '+ last state\nof DSMC start', C['last']),
+                              ('hist+params+theory', '+ history\nof DSMC start', C['hist'])]
+        for i, t in enumerate((1., 10.)):
+            for q, (k, name, c) in enumerate(kinds):
+                m, s = d.loc[(t, k), (col, 'mean')], d.loc[(t, k), (col, 'std')]
+                a.bar(i + (q - 1) * 0.27, m, 0.27, yerr=s, color=c, edgecolor='white', capsize=2, label=name if i == 0 else None)
+                a.text(i + (q - 1) * 0.27, m + s + (0.004 if j == 0 else 0.002), f'{m:.3f}', ha='center', fontsize=7)
+        a.set_xticks([0, 1]); a.set_xticklabels(['DSMC start t ≤ 1', 'DSMC start t ≤ 10']); a.set_ylabel(lab)
+        a.legend(fontsize=7, loc='lower left'); a.set_title('(c) with the theory: does the DSMC start still help?' if j == 0 else '(d) same, T_r(3000)', fontsize=9)
+    fig.suptitle('TASK hypothesis on the v4 data (5207 sets, grouped CV 5 folds × 3 repeats, the same boosting for all inputs)', fontsize=9.5)
+    fig.tight_layout(); fig.savefig(FIGS / 'history_v4.png'); plt.close(fig)
+
+
 if __name__ == '__main__':
     only = sys.argv[1:]
-    for fn in (v2_vs_v4, regimes, nscan, curves, ladder, analyses):
+    for fn in (v2_vs_v4, regimes, nscan, curves, ladder, analyses, history):
         if not only or fn.__name__ in only:
             fn(); print('ok', fn.__name__, flush=True)
