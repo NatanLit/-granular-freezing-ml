@@ -140,6 +140,30 @@ T_r values are log10 T_r(3000) MAE in dex.
   - `model_vs_setmean` in `results/nscan.csv` uses a 5-seed mean that includes the run itself, so it still carries
     about σ/√5 of noise.
 
+## Curves T_t(t), T_r(t) (TASK optional item; `src/curves_v4.py`, `results/curves_*.csv`, `figs/curves_v4.png`)
+- **What is forecast.** The whole cooling curve from t ≈ 1 to 3000, at 23 output times, without DSMC.
+- **Model.** At each time, boosting predicts the correction to the fast theory, separately for log10 T_t and log10 T_r.
+  Inputs are the v4 inputs. Settings were fixed in advance, with no tuning.
+- **Claim written before the test-5 check:** `docs/PREREG_v4.md`, addendum, committed before the run. Test 5 had not
+  been used for curves before.
+
+| log10 MAE [dex] | t = 1 | 10 | 100 | 1000 | 3000 | mean over 23 times | within ×2 |
+|---|---|---|---|---|---|---|---|
+| T_r: theory alone | 0.006 | 0.048 | 0.599 | 1.717 | 2.189 | 0.720 | |
+| **T_r: theory + ML** | 0.003 | 0.007 | 0.029 | 0.092 | 0.134 | **0.040** | 97 % |
+| T_t: theory alone | 0.001 | 0.002 | 0.033 | 0.070 | 0.078 | 0.032 | |
+| **T_t: theory + ML** | 0.001 | 0.001 | 0.003 | 0.004 | 0.005 | **0.003** | 100 % |
+
+Test 5, 2000 runs; CV gives the same numbers (0.042 / 0.003). The claim holds. The theory error grows from t ≈ 10, as
+freezing sets in. The ML correction keeps T_r within ~×1.1 up to t = 100 and within ~×1.36 at t = 3000. The T_t error
+stays below 1.2 % at all times.
+
+At t = 3000 the curve model (0.134 dex) is slightly worse than the dedicated v4 T_r(3000) model (0.124), which also has
+the GRU and the theory gate. For T_r(3000) use v4; the curves are for the history.
+
+In the "no freezing" example (`figs/curves_v4.png`), the DSMC T_r stops falling after t ≈ 1000. Neither the theory nor
+the curve model follows this fully. This is the same f = 0 case where v4 is weakest.
+
 ## Demo (`src/demo_v4.py`): parameters → forecast → comparison with the full DSMC
 ```
 .venv/Scripts/python.exe v4/src/demo_v4.py --Tt0 100 --theta0 0.1 --mu_k 0.01 --seeds 5 --png v4/figs/demo_v4_weak.png
@@ -169,6 +193,7 @@ GG_RUN_DIR=v4/data/runs_ext   .venv/Scripts/python.exe v2/src/gen_dataset.py --s
 .venv/Scripts/python.exe v4/src/eval_test5.py --dry-run    # code check on 400 extension sets (no test data)
 .venv/Scripts/python.exe v4/src/eval_test5.py              # ONE-SHOT test 5 + models/v4_models.joblib (done 2026-11-15)
 .venv/Scripts/python.exe v4/src/report_v4.py               # verify shipped model, per-model speedup, break-even, table, figs
+.venv/Scripts/python.exe v4/src/curves_v4.py cv            # then: curves_v4.py test (curves on test 5) + plots_v4.py
 .venv/Scripts/python.exe v4/src/nscan.py select           # then: GG_NSCAN_N=40000 ... nscan.py gen --N 40000 (and 20000); nscan.py analyze
 ```
 Raw DSMC runs are not in the git repository; the commands above regenerate them (fixed seeds).

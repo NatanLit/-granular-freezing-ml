@@ -24,3 +24,4 @@ v4/data/frag_*.npz
 **/results/dryrun/
 v4/data/exact/
 v4/data/nscan/
+v4/models/v4_curves.joblib

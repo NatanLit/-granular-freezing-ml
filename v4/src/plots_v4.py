@@ -1,6 +1,7 @@
 """v4 figures for the team (from saved results only; no DSMC, no refits).
   figs/v2_vs_v4.png   : v2 (what the team saw) vs v4 final, each on a fresh test it never saw: f, T_r error, speedup
   figs/regimes_v4.png : test 5, T_r and f error by freezing regime: theory alone, v4, + DSMC seed-noise level
+  figs/curves_v4.png  : T_t(t), T_r(t) curves on test 5: error vs t and three example runs
   figs/nscan_v4.png   : weak freezing, N = 20 000 vs 40 000: seed noise and v4 error fall together (feedback f < 1 %)
 Usage: python v4/src/plots_v4.py"""
 import sys
@@ -86,4 +87,26 @@ def nscan():
     fig.tight_layout(); fig.savefig(FIGS / 'nscan_v4.png'); plt.close(fig)
 
 
-v2_vs_v4(); regimes(); nscan(); print('ok: figs/v2_vs_v4.png, regimes_v4.png, nscan_v4.png')
+def curves():
+    z = np.load(RES / 'curves_test5_pred.npz'); d = pd.read_csv(RES / 'curves_test5.csv'); t = z['t']
+    fig, ax = plt.subplots(1, 4, figsize=(15, 4.2))
+    for q, ls in (('Tr', '-'), ('Tt', '--')):
+        e = d[d.quantity == q]
+        ax[0].loglog(e.t, e.theory_mae_dex, ls, c=C['theory'], label=f'theory alone, $T_{{{q[1]}}}$')
+        ax[0].loglog(e.t, e.ml_mae_dex, ls, c=C['hist'], label=f'v4 curves, $T_{{{q[1]}}}$')
+    ax[0].set(xlabel='t', ylabel='MAE [dex] (test 5, 2000 runs)', title='error along the curve'); ax[0].legend(fontsize=7)
+    f = z['f_true']; picks = [('no freezing', np.where(f == 0)[0]), ('weak freezing', np.where((f > .001) & (f < .01))[0]),
+                              ('strong freezing', np.where(f > .1)[0])]
+    for j, (name, cand) in enumerate(picks):
+        i = cand[len(cand) // 2]; a = ax[j + 1]
+        for q, c in (('Tt', '0.6'), ('Tr', '0.1')):
+            a.loglog(t, 10 ** z[f'true_{q}'][i], 'o', ms=3.5, c=c, label=f'DSMC $T_{{{q[1]}}}$')
+            a.loglog(t, 10 ** z[f'theory_{q}'][i], ':', c=C['theory'], lw=1.3, label='theory' if q == 'Tr' else None)
+            a.loglog(t, 10 ** z[f'pred_{q}'][i], '-', c=C['hist'], lw=1.4, label='v4 curve forecast' if q == 'Tr' else None)
+        a.set(xlabel='t', title=f'{name}\nset {z["set_id"][i]}, DSMC f(3000) = {100*f[i]:.2f} %'); a.legend(fontsize=7, loc='lower left')
+    ax[1].set_ylabel('temperature')
+    fig.suptitle('curves $T_t(t)$, $T_r(t)$ on test 5 without DSMC: theory + ML correction at each time (examples: one test run per regime, f = 0 / 0.1–1 % / > 10 %)', fontsize=9)
+    fig.tight_layout(); fig.savefig(FIGS / 'curves_v4.png'); plt.close(fig)
+
+
+v2_vs_v4(); regimes(); nscan(); curves(); print('ok: figs/v2_vs_v4.png, regimes_v4.png, nscan_v4.png, curves_v4.png')
