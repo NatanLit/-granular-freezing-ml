@@ -35,9 +35,24 @@ method. It is mostly in f (−23 %). For T_r the gain is 0.006 dex, which is abo
 The 0 < f ≤ 1 % regime (about ×1.75 in T_r) is the hardest one. Its error is at the level of the DSMC seed-to-seed
 spread.
 
-**Where v4 is worse than the theory: f(3000) = 0.** In this regime (661 runs, a third of test 5) the theory alone gives
-0.141 dex and v4 0.161. The gate should defer to the theory here but does not fully. This was found after the test,
-so it is not fixed on test 5 (a fix would need a new test). In practice, when v4 predicts f = 0, use the theory T_r.
+**The f(3000) = 0 regime: where the theory looks better, and why.** Over all f = 0 runs (661 runs, a third of
+test 5) the theory gives 0.141 dex and v4 0.161. Split by set:
+
+| f = 0 runs on test 5 | runs | theory | v4 |
+|---|---|---|---|
+| sets where no seed froze | 560 | 0.077 | 0.078 |
+| borderline sets: this seed did not freeze, other seeds of the same set did | 101 | 0.498 | 0.623 |
+
+On CV (26 035 runs) the same split gives 0.075 for the theory vs 0.066 for v4 where no seed froze, and 0.458 vs 0.587
+on the borderline sets.
+
+- **Where nothing freezes, v4 is as good as the theory**, and slightly better on CV.
+- **The whole gap comes from borderline sets.** There, whether freezing happens is random in the DSMC itself: same
+  parameters, different seed, different outcome. A model of the parameters can only predict the typical value.
+  Selecting the runs that happened not to freeze favours the theory, which always predicts no freezing.
+  This is a selection effect of grouping by the true outcome, not a model miss.
+- **A hard rule does not help.** Using the theory when the gate is confident (P(freeze) < τ) makes CV worse
+  (0.122 → 0.126 at τ = 0.1). Where the gate is confident, v4 is already better than the theory (0.037 vs 0.051).
 
 **Does the theory curve matter? Params-only baseline** (`src/baseline_test5.py`, `results/test5_baseline.csv`):
 boosting on the 3 parameters only, trained on the same 5207 sets. This is a post-hoc secondary comparison, asked for
