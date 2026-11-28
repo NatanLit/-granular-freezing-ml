@@ -55,3 +55,14 @@ logs/apptest.log
 logs/web_test.log
 logs/pip_*.log
 logs/usb_copy.log
+
+# repository = code, models, results, README only
+/poster/
+/materials/
+/docs/
+/report/
+/paper.pdf
+/*.pdf
+logs/
+v2/docs/
+v3/docs/

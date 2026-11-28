@@ -1,6 +1,0 @@
-theory curves: 170s
-         model  Tt_curve_mae_dex  Tr_curve_mae_dex  Tr3000_from_curve_mae_dex  Tr_curve_mae_dex_frozen  Tr_curve_mae_dex_nofreeze
-         ridge            0.1011            0.1639                     0.3548                   0.1611                     0.1695
-           gbr            0.0117            0.0646                     0.1572                   0.0690                     0.0557
-           gru            0.0077            0.0506                     0.1358                   0.0460                     0.0599
-theory_restart            0.0722            0.8819                     2.1339                   1.2953                     0.0319

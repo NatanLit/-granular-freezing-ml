@@ -11,7 +11,7 @@ NIS Nauryzbay Almaty · KIMEP AI Challenge 2026 · Mathematics & Physics
 |:---:|:---:|:---:|:---:|:---:|
 | faster than the simulation | forecasts within ×2<br>(theory alone: 46%) | typical T<sub>r</sub>(3000) error<br>(theory alone: ×155) | smaller frozen-fraction error<br>(0.157 vs 4.0 pp) | DSMC simulations<br>to learn from |
 
-[**Poster (A0, PDF)**](materials/Kinetra_AI_poster_A0.pdf) · [**Presentation (PDF)**](materials/Kinetra_AI_presentation.pdf) · [**Run the demo**](#live-demo) · [**Source paper**](paper.pdf)
+[**Run the demo**](#live-demo) · [**Source paper (SSRN)**](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7557198)
 
 </div>
 
@@ -27,7 +27,7 @@ The standard two-temperature theory assumes a single group of grains. It cannot 
 
 ## How Kinetra AI works
 
-<p align="center"><img src="poster/figs/fig_pipeline.png" width="850" alt="Pipeline: 3 inputs, physics theory, ML ensemble, forecast"></p>
+<p align="center"><img src="v4/figs/demo/fig_pipeline.png" width="850" alt="Pipeline: 3 inputs, physics theory, ML ensemble, forecast"></p>
 
 1. **Input:** three numbers — the start temperature T<sub>t</sub>(0), the spin ratio θ<sub>0</sub> = T<sub>r</sub>(0)/T<sub>t</sub>(0), and the kinetic friction μ<sub>k</sub>.
 2. **Physics:** the two-temperature theory equations are solved in 0.056 s. They give the curves T<sub>t</sub>(t), T<sub>r</sub>(t) and 26 physics features.
@@ -57,7 +57,7 @@ The standard two-temperature theory assumes a single group of grains. It cannot 
 
 ## Results (2,000 unseen test runs)
 
-<p align="center"><img src="poster/figs/fig_hero.png" width="850" alt="Predicted vs simulated Tr(3000): theory alone vs our model"></p>
+<p align="center"><img src="v4/figs/demo/fig_hero.png" width="850" alt="Predicted vs simulated Tr(3000): theory alone vs our model"></p>
 
 | model | frozen-fraction error, pp | T<sub>r</sub>(3000) error, dex | within ×2 | speed-up |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ The standard two-temperature theory assumes a single group of grains. It cannot 
   - History helps for f (better in 14 of 15 splits) but not for T<sub>r</sub>.
   - Once the theory is an input, the simulation adds almost nothing. So the final model needs no simulation at all.
 
-<p align="center"><img src="poster/figs/fig_ladder.png" width="760" alt="Error ladder: theory, ML on parameters, physics + ML"></p>
+<p align="center"><img src="v4/figs/demo/fig_ladder.png" width="760" alt="Error ladder: theory, ML on parameters, physics + ML"></p>
 
 ### Four versions, each checked on a new test set
 
@@ -98,7 +98,7 @@ python -m streamlit run v4/src/demo_web.py          # web demo (browser)
 python v4/src/demo_v4.py --Tt0 100 --theta0 0.1 --mu_k 0.01 --seeds 1   # terminal demo
 ```
 
-For the conference we use an **offline portable build**: Python and all packages in one folder, started with `START_DEMO.bat` (web) or `START_TERMINAL.bat` (terminal). It is built by [`poster/src/build_portable.py`](poster/src/build_portable.py).
+The web demo opens in the browser: set three sliders, get the forecast, press **Run DSMC** to check it. The terminal demo prints the forecast, the full simulation and the comparison. Both work offline.
 
 ## Repository map
 
@@ -107,10 +107,7 @@ For the conference we use an **offline portable build**: Python and all packages
 | [`v4/`](v4/) | **final model**: training, evaluation on test 5, demo ([`v4/README.md`](v4/README.md)) |
 | [`v3/`](v3/), [`v2/`](v2/), [`src/`](src/) | earlier versions (v3, v2, v1), kept unchanged for comparison |
 | [`physica_a.submission/`](physica_a.submission/) | DSMC simulation and theory code of the source paper (physics unchanged) |
-| [`poster/`](poster/) | poster, figure scripts, portable demo builder |
-| [`materials/`](materials/) | poster and presentation PDFs |
-| [`docs/`](docs/) | plan and stage-by-stage notes; [`docs/ru/`](docs/ru/) has the Russian versions |
-| [`report/`](report/) | full technical report with every figure explained (in Russian) |
+| `models/`, `results/`, `figs/`, `data/` | v1 trained models, metrics, figures and data splits (each version folder has its own) |
 
 ## Limitations
 

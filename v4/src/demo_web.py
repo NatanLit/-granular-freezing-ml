@@ -20,9 +20,9 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 
 # figures shown in the tabs + the Inter font (the portable build copies these paths)
-ASSET_FILES = ['poster/figs/fig_explain_ai.png', 'poster/figs/fig_explain_collision.png', 'poster/figs/fig_explain_friction.png',
-               'poster/figs/fig_bimodal.png', 'poster/figs/fig_map_compact.png', 'poster/figs/fig_hero.png',
-               'poster/figs/fig_ladder.png', 'poster/figs/fig_regimes.png', 'poster/figs/fig_speed.png',
+ASSET_FILES = ['v4/figs/demo/fig_explain_ai.png', 'v4/figs/demo/fig_explain_collision.png', 'v4/figs/demo/fig_explain_friction.png',
+               'v4/figs/demo/fig_bimodal.png', 'v4/figs/demo/fig_map_compact.png', 'v4/figs/demo/fig_hero.png',
+               'v4/figs/demo/fig_ladder.png', 'v4/figs/demo/fig_regimes.png', 'v4/figs/demo/fig_speed.png',
                'v4/src/static/fonts/Inter-Regular.woff2', 'v4/src/static/fonts/Inter-Medium.woff2',
                'v4/src/static/fonts/Inter-SemiBold.woff2', 'v4/src/static/fonts/Inter-LICENSE.txt']
 
@@ -473,18 +473,18 @@ def main():
         st.markdown('### Physics')
         a, b, c = st.columns(3, gap='large')
         with a:
-            img('poster/figs/fig_explain_collision.png', 'Collision: energy loss and exchange of spin.')
+            img('v4/figs/demo/fig_explain_collision.png', 'Collision: energy loss and exchange of spin.')
         with b:
-            img('poster/figs/fig_explain_friction.png', 'Friction depends on sliding speed (Stribeck law).')
+            img('v4/figs/demo/fig_explain_friction.png', 'Friction depends on sliding speed (Stribeck law).')
         with c:
-            img('poster/figs/fig_bimodal.png', 'A group of fast rotators freezes; the theory does not describe it.')
+            img('v4/figs/demo/fig_bimodal.png', 'A group of fast rotators freezes; the theory does not describe it.')
         st.markdown('### Model')
-        img('poster/figs/fig_explain_ai.png')
+        img('v4/figs/demo/fig_explain_ai.png')
         st.markdown('1. **Theory.** Two-temperature equations for $T_t$ and $T_r$ (about 0.06 s).  \n'
                     '2. **Correction.** Gradient boosting and a small GRU network read the theory curve and correct it.  \n'
                     '3. **Gate.** A classifier estimates $P(\\mathrm{freeze})$ and sets the weight of theory versus ML.  \n'
                     '4. **Flag.** If $0.1 < P(\\mathrm{freeze}) < 0.9$ the outcome is random and the forecast is marked borderline.')
-        img('poster/figs/fig_map_compact.png', 'Freezing occurs at weak friction and a hot or fast-spinning start.', width=720)
+        img('v4/figs/demo/fig_map_compact.png', 'Freezing occurs at weak friction and a hot or fast-spinning start.', width=720)
 
     # ======================= TEST RESULTS =======================
     with tab_res:
@@ -496,14 +496,14 @@ def main():
         st.markdown('<div class="cards eq">' + ''.join(rc) + '</div>', unsafe_allow_html=True)
         a, b = st.columns(2, gap='large')
         with a:
-            img('poster/figs/fig_hero.png', 'Theory fails; ML follows the simulation.')
+            img('v4/figs/demo/fig_hero.png', 'Theory fails; ML follows the simulation.')
         with b:
-            img('poster/figs/fig_ladder.png', 'Each step adds accuracy; physics input is essential.')
+            img('v4/figs/demo/fig_ladder.png', 'Each step adds accuracy; physics input is essential.')
         a, b = st.columns(2, gap='large')
         with a:
-            img('poster/figs/fig_regimes.png', 'ML error compared with the seed-to-seed noise of DSMC.')
+            img('v4/figs/demo/fig_regimes.png', 'ML error compared with the seed-to-seed noise of DSMC.')
         with b:
-            img('poster/figs/fig_speed.png', 'Computing time: theory + ML versus DSMC.')
+            img('v4/figs/demo/fig_speed.png', 'Computing time: theory + ML versus DSMC.')
 
     # warm the DSMC pool in the background of the first page view (so the first click does not pay the import cost)
     if 'pool_warm' not in ss:

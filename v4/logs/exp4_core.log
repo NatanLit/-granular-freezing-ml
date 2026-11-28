@@ -1,9 +1,0 @@
-30 fits in 540s, settings {'gru_hp': {'h': 64, 'batch': 128}, 'every': 2, 'f_hp': {'max_leaf_nodes': 31, 'min_samples_leaf': 20, 'l2_regularization': 1.0}, 'Tr_hp': {}, 'note': 'chosen on CV (v4/results/cv_tune.csv, cv_tune2.csv; 3207 sets, 5 folds x 1 repeat), train/val only. GRU over the theory curve: hidden 64, batch 128 (f 0.196 pp vs 0.222 for the v3 setting). Boosting f: leaves 31, min leaf 20, l2 1.0 (0.298 vs 0.316). Boosting T_r: v2 setting (no variant better).'}
-                          f_mae_pp         Tr_mae_dex         Tr_within2        
-                              mean     std       mean     std       mean     std
-model                                                                           
-gbr                         0.2398  0.0251     0.1312  0.0062     0.8816  0.0070
-gru                         0.1839  0.0242     0.1471  0.0123     0.8654  0.0145
-ens                         0.1741  0.0141     0.1309  0.0073     0.8803  0.0090
-stacked                     0.1741  0.0141     0.1225  0.0062     0.8947  0.0076
-final: f GRU, T_r stacked   0.1839  0.0242     0.1225  0.0062     0.8947  0.0076

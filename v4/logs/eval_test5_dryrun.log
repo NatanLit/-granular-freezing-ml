@@ -1,9 +1,0 @@
-fits in 321s
-v4 final (stacked)   f 0.150 pp  T_r 0.097 dex  x2 91%
-v4 ML (ens)          f 0.150 pp  T_r 0.103 dex  x2 90%
-theory               f 4.794 pp  T_r 2.345 dex  x2 44%
-differences to v4 ML (ens) (95% CI):
-             model  f_mae_pp  df_vs_ref  df_lo  df_hi  Tr_mae_dex  dTr_vs_ref  dTr_lo  dTr_hi  speedup_med
-v4 final (stacked)    0.1497     0.0000  0.000 0.0000      0.0973     -0.0055 -0.0098 -0.0012     195.5361
-       v4 ML (ens)    0.1497     0.0000  0.000 0.0000      0.1029      0.0000  0.0000  0.0000     195.5361
-            theory    4.7939     4.6442  3.715 5.6924      2.3446      2.2417  2.0046  2.4907     195.5361

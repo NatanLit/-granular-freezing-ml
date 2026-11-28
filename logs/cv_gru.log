@@ -1,9 +1,0 @@
-75 GRU fits on 8030 train/val runs
-done in 373s
-               epochs   fit_s  f_mae_pp  f_rmse_pp  Tr_mae_dex  Tr_rmse_dex  Tr_medrel  Tr_within2  Tt_curve_mae_dex  Tr_curve_mae_dex  Tr3000_from_curve_mae_dex
-task   t_obs                                                                                                                                                     
-curve  10.0   115.533  82.345       NaN        NaN         NaN          NaN        NaN         NaN              0.01              0.06                      0.156
-scalar 1.0    111.133  55.911     0.684      1.646       0.167        0.310      0.165       0.848               NaN               NaN                        NaN
-       3.0     95.800  56.675     0.591      1.516       0.147        0.296      0.128       0.869               NaN               NaN                        NaN
-       10.0    82.467  58.874     0.404      1.116       0.139        0.287      0.114       0.877               NaN               NaN                        NaN
-       30.0    88.400  62.132     0.314      0.916       0.125        0.257      0.101       0.890               NaN               NaN                        NaN

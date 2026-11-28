@@ -2,7 +2,7 @@
 
   python v4/src/demo_gui.py                 # window (TkAgg); curves model loads in the background
   python v4/src/demo_gui.py --no-curves     # skip the 342 MB curves model
-  python v4/src/demo_gui.py --selftest [--no-curves] [--selftest-dsmc]   # headless: renders PNGs into poster/figs and exits
+  python v4/src/demo_gui.py --selftest [--no-curves] [--selftest-dsmc]   # headless: renders PNGs into v4/figs/demo and exits
 Reuses demo_v4 (models, theory, expected error, run_dsmc). Nothing in the existing files is changed.
 """
 import os
@@ -26,7 +26,7 @@ COL = dict(dsmc='#333333', ml='#1f5fbf', theory='#d9622b', warn='#e0a100', bg='#
 PRESETS = [('Paper run A', 100, 0.1, 0.01), ('Intermediate', 300, 0.2, 0.012),
            ('Borderline', 53.03, 0.01429, 0.005728), ('Strong freezing', 500, 0.3, 0.007)]
 LIM = dict(Tt0=(1., 1e4), theta0=(0.01, 1.), mu_k=(0.003, 0.03))
-FIGDIR = C.ROOT / 'poster' / 'figs'
+FIGDIR = C.ROOT / 'v4' / 'figs' / 'demo'
 
 
 class Engine:
