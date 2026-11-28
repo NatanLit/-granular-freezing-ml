@@ -1,247 +1,132 @@
-# ML-прогноз вращательного замораживания в гранулярном газе
+<div align="center">
 
-ML-продолжение статьи *«Rotational freezing and history-dependent relaxation in a dilute granular gas with velocity-dependent Coulomb–Amontons friction»* (`paper.pdf`).
+# Kinetra AI
 
-**Задача.** По параметрам системы (T_t(0), θ₀, μ_k) и, при желании, короткому начальному фрагменту DSMC предсказать результат длинного расчёта до t = 3000:
-- долю замороженных ротаторов **f = n_f / N**, где частица считается замороженной при σ|ω|/2 > v_S;
-- вращательную температуру **T_r(3000)**. Это значение в момент t = 3000, а не предел при t → ∞.
+### Physics-informed machine learning for rotational freezing in granular gases
 
-**Зачем.** Быстро перебирать режимы трения и начальные условия, не запуская полный DSMC на каждый вариант. О промышленном применении не заявляем.
+**Imran Alishirov · Aisultan Sharden · Natan Litvinov**<br>
+NIS Nauryzbay Almaty · KIMEP AI Challenge 2026 · Mathematics & Physics
 
-**Итоговый отчёт** (на русском, с объяснением всех графиков): [`report/report_v4.pdf`](report/report_v4.pdf). **Как запустить демо:** [`КАК_ЗАПУСТИТЬ.txt`](КАК_ЗАПУСТИТЬ.txt).
+| **211×** | **89%** | **×1.33** | **25×** | **26,035** |
+|:---:|:---:|:---:|:---:|:---:|
+| faster than the simulation | forecasts within ×2<br>(theory alone: 46%) | typical T<sub>r</sub>(3000) error<br>(theory alone: ×155) | smaller frozen-fraction error<br>(0.157 vs 4.0 pp) | DSMC simulations<br>to learn from |
+
+[**Poster (A0, PDF)**](materials/Kinetra_AI_poster_A0.pdf) · [**Presentation (PDF)**](materials/Kinetra_AI_presentation.pdf) · [**Run the demo**](#live-demo) · [**Source paper**](paper.pdf)
+
+</div>
 
 ---
 
-## Главный результат (v4): прогноз без DSMC, теория + ML, вдвое больше данных
+## The problem
 
-v4 устроена так же, как v3: на входе параметры и решение быстрой двухтемпературной теории, DSMC в прогнозе не запускается.
-Отличия от v3: 5207 наборов для обучения вместо 2407 и настройки, подобранные на кросс-валидации.
-Проверка на свежем тесте 5: 400 новых наборов × 5 сидов, тест открыт один раз, гипотезы записаны до открытия (`v4/docs/PREREG_v4.md`).
-v4 и сохранённая модель v3 оценены на одних и тех же 2000 прогонах, поэтому сравнение парное.
+When rough grains with speed-dependent friction cool down, a few fast spinners **freeze**: they keep rotating while the rest of the gas slows down. In one typical run, **0.17% of the grains hold 96% of all spin energy**.
 
-| модель (тест 5) | ошибка f, pp (95 % ДИ) | ошибка log₁₀ T_r(3000), dex (95 % ДИ) | в пределах ×2 | ускорение (медиана) |
+The standard two-temperature theory assumes a single group of grains. It cannot see the spinners, so it gets the rotational temperature wrong by **2–5 orders of magnitude** exactly where freezing happens. The exact simulation (DSMC, 20,000 grains, every collision) gets it right, but needs about **12 s per case**. Scanning 10,000 cases would take about 33 hours.
+
+**Question:** can ML give fast forecasts that stay accurate where the theory fails, and tell us when not to trust them?
+
+## How Kinetra AI works
+
+<p align="center"><img src="poster/figs/fig_pipeline.png" width="850" alt="Pipeline: 3 inputs, physics theory, ML ensemble, forecast"></p>
+
+1. **Input:** three numbers — the start temperature T<sub>t</sub>(0), the spin ratio θ<sub>0</sub> = T<sub>r</sub>(0)/T<sub>t</sub>(0), and the kinetic friction μ<sub>k</sub>.
+2. **Physics:** the two-temperature theory equations are solved in 0.056 s. They give the curves T<sub>t</sub>(t), T<sub>r</sub>(t) and 26 physics features.
+3. **ML ensemble:**
+   - Gradient boosting (scikit-learn `HistGradientBoosting`) reads the features.
+   - A GRU network (PyTorch, ~20k parameters) reads the whole theory curve.
+   - Each is trained with 3 seeds, and the results are averaged.
+4. **Gate + stacker:**
+   - A classifier estimates P(freeze).
+   - A stacked model blends theory and ML for T<sub>r</sub>(3000).
+5. **Output:** the frozen fraction f(3000) and T<sub>r</sub>(3000), plus a **borderline warning** when 0.1 < P(freeze) < 0.9. In that range the outcome of a single simulation is partly random.
+
+**Key idea:** the theory supplies the physics and the speed; ML learns only the theory's error.
+
+## Data and honest validation
+
+- **26,035 DSMC simulations:** 5,207 parameter sets × 5 random seeds, about 106 CPU-hours on a home PC.
+  - Sampling: log-Sobol design over T<sub>t</sub>(0) ∈ [1, 10⁴], θ<sub>0</sub> ∈ [0.01, 1], μ<sub>k</sub> ∈ [0.003, 0.03].
+  - Fixed: e = 0.98, q = 0.4, μ<sub>s</sub> = 0.12, v<sub>S</sub> = 1, N = 20,000.
+- **Simulation code:** the code of the source paper is used unchanged (only logging added). It reproduces Table 3 of the paper.
+- **No leakage:** data is split **by parameter set**, so all seeds of a set stay on one side.
+- **Tuning and testing:**
+  - Settings were tuned by 5-fold cross-validation only.
+  - Expected results were **written down before testing** ([`v4/docs/PREREG_v4.md`](v4/docs/PREREG_v4.md)).
+  - The **2,000-run test set was opened once**.
+  - Errors are reported with 95% bootstrap confidence intervals.
+
+## Results (2,000 unseen test runs)
+
+<p align="center"><img src="poster/figs/fig_hero.png" width="850" alt="Predicted vs simulated Tr(3000): theory alone vs our model"></p>
+
+| model | frozen-fraction error, pp | T<sub>r</sub>(3000) error, dex | within ×2 | speed-up |
 |---|---|---|---|---|
-| теория без ML | 4.006 | 2.189 | 46 % | 213× |
-| v3 итог | 0.205 (0.153–0.263) | 0.129 (0.109–0.151) | 89 % | 211× |
-| **v4 итог** | **0.157 (0.118–0.198)** | **0.124 (0.103–0.145)** | **89 %** | **211×** |
-| разница v4 − v3 | −0.048 (−0.079…−0.022) | −0.006 (−0.010…−0.001) | | |
+| physics theory alone | 4.006 | 2.189 | 46% | 213× |
+| ML on the 3 parameters only | 1.23 | 0.170 | | |
+| **Kinetra AI (physics + ML)** | **0.157** (95% CI 0.118–0.198) | **0.124** (0.103–0.145) | **89%** | **211×** |
 
-- **Все три заявленные гипотезы подтвердились.** Ошибка f снизилась на 23 %, интервал разницы целиком ниже нуля. Выигрыш по T_r маленький (−0.006 dex), но интервал тоже ниже нуля. Ускорение не изменилось.
-- **Откуда выигрыш.** В основном от объёма данных, а не от нового метода (на v3 кривая обучения ещё падала). Метод тот же, что в v3.
-- **Слабая заморозка (0 < f ≤ 1 %).** Ошибка T_r 0.24 dex (около ×1.75). Это больше средней ошибки и на уровне разброса самого DSMC между сидами.
-- **Слабая заморозка: проверка с N = 40 000.** Прогнали 150 новых наборов со слабой заморозкой при N = 20 000 и N = 40 000. Шум DSMC между сидами упал ровно в √2 раз, ошибка модели упала вместе с ним на 17–22 % без переобучения, систематического сдвига от N нет. Модель от этого лучше не стала: стала чище сама «правда» DSMC. При N = 20 000 шум даёт большую часть ошибки, но около 0.05–0.08 dex — собственный промах модели (`v4/README.md`).
-- **Нужна ли теория.** Бустинг только по трём параметрам на тех же данных даёт на тесте 5 ошибку f 1.23 pp и T_r 0.170 dex. С кривой теории ошибка f в 8 раз меньше. Скорость даёт теория (её решение занимает 99 % времени прогноза), точность — ML.
-- **Режим f = 0.** Если брать все прогоны с f = 0, теория выглядит точнее (0.141 против 0.161 dex). Но там, где заморозки нет ни в одном сиде, v4 так же точна, как теория (0.078 против 0.077). Весь проигрыш дают пограничные наборы: при тех же параметрах в одних сидах частицы замерзают, в других нет, и модель по параметрам может дать только среднее. Это эффект отбора по исходу, а не промах модели (`v4/README.md`).
-- **Гипотеза TASK про историю (на данных v4).** Форма распределения вращений (f(t), K(t)) снижает ошибку f на 27 % по сравнению с двумя температурами. История даёт небольшой, но устойчивый выигрыш по f (лучше в 13–14 из 15 разбиений) и не помогает для T_r(3000), как и в v1. Если у модели уже есть теория, история куска DSMC ничего не добавляет (`v4/figs/history_v4.png`).
-- **Кривые T_t(t), T_r(t).** Модель предсказывает всю кривую охлаждения от t = 1 до 3000 без DSMC: теория плюс ML-поправка в каждой точке времени. На тесте 5 средняя ошибка T_r 0.040 dex против 0.720 у теории (в 18 раз меньше), T_t 0.003 против 0.032 (`v4/figs/curves_v4.png`).
-- **Флаг «пограничный режим».** Если вероятность заморозки от 0.1 до 0.9, модель предупреждает: исход отдельного прогона DSMC случаен. Флаг получают 9 % прогонов теста 5, и это в основном пограничные наборы (83 %). Без них ошибка T_r(3000) около 0.07 dex (×1.18), в пределах ×2 попадает 96 % (`v4/README.md`).
-- **Предупреждение.** При слабой заморозке (0 < f ≤ 1 %) прогноз T_r точен примерно до ±0.25 dex (×1.75).
-- **Окупаемость.** Данные для обучения стоили 105.6 CPU-ч. Один прогноз экономит в среднем 15 с, поэтому набор окупается после ~25 000 прогнозов.
+- **Physics + ML beats both alone:** 25× lower f error than the theory, 8× lower than pure ML.
+- **Close to the noise floor:** our error is close to the scatter between the simulation's own random seeds.
+- **Honest about uncertainty:**
+  - 9% of runs get the borderline flag.
+  - On the other 91%, 96% of forecasts are within ×2 of the simulation (error 0.071 dex).
+- **Whole cooling curve, no simulation:** averaged over time, the T<sub>r</sub>(t) error is 18× smaller than the theory's.
+- **Hypothesis test:** we asked whether the early history of a simulation predicts the future better than its current state.
+  - History helps for f (better in 14 of 15 splits) but not for T<sub>r</sub>.
+  - Once the theory is an input, the simulation adds almost nothing. So the final model needs no simulation at all.
 
-Демо: `.venv/Scripts/python.exe v4/src/demo_v4.py --Tt0 100 --theta0 0.1 --mu_k 0.01 --seeds 5`: параметры → прогноз без DSMC за ~0.1 с → сравнение с полным DSMC на 5 сидах.
+<p align="center"><img src="poster/figs/fig_ladder.png" width="760" alt="Error ladder: theory, ML on parameters, physics + ML"></p>
 
-Подробности: [`v4/README.md`](v4/README.md), [`v4/results/test5_metrics.md`](v4/results/test5_metrics.md). Предыдущий основной результат (v3) и ответ на фидбек: [`v3/README.md`](v3/README.md), [`v3/docs/STAGE_v3.md`](v3/docs/STAGE_v3.md).
+### Four versions, each checked on a new test set
 
-| | |
-|---|---|
-| ![](v4/figs/v2_vs_v4.png) | ![](v4/figs/pred_vs_dsmc_v4.png) |
-| v2 против v4, каждая на своём свежем тесте | итоговая модель v4 против DSMC (тест 5) |
-| ![](v4/figs/regimes_v4.png) | ![](v4/figs/nscan_v4.png) |
-| ошибка по режимам: теория, v4, уровень шума DSMC | слабая заморозка: N = 20 000 против 40 000 |
-| ![](v4/figs/curves_v4.png) | ![](v4/figs/ladder_v4.png) |
-| кривые T_t(t), T_r(t) на тесте 5: ошибка по времени и примеры | от теории к теории + ML (кросс-валидация v4) |
-| ![](v4/figs/analyses_v4.png) | ![](v4/figs/history_v4.png) |
-| скрининг, кривая обучения, экстраполяция, важность признаков (кросс-валидация v4) | гипотеза TASK про историю на данных v4 |
-| ![](v4/figs/demo_v4_weak.png) | ![](v4/figs/demo_v4.png) |
-| демо: режим A из таблицы 3 статьи (слабая заморозка) | демо: сильная заморозка |
-
-## Результат v3 (предыдущий основной)
-
-
-Модель v3 не запускает DSMC вообще. На вход идут параметры и решение двухтемпературной теории. Теорию мы ускорили в 30 раз: уравнения те же, меняется только способ интегрирования; расхождение с оригиналом < 10⁻⁴ dex. ML исправляет теорию там, где она ломается, то есть при замораживании.
-
-Проверка на свежих тестах: 400 новых наборов × 5 сидов, каждый тест открыт один раз, гипотезы записаны до открытия.
-
-| версия | вход | ошибка f, pp | ошибка log₁₀ T_r(3000), dex | ускорение (медиана) |
+| version | what changed | f error | T<sub>r</sub> error | speed-up |
 |---|---|---|---|---|
-| v1 | фрагмент DSMC до t = 10 | 0.337 | 0.140 | 2.7× |
-| v2, лучшая | фрагмент DSMC до t = 10 | 0.241 | 0.128 | 2.0× |
-| v3 без DSMC | параметры + теория | 0.213 | 0.146 | 215× |
-| **v3 итог (+ переключатель на теорию)** | **параметры + теория** | **0.210** | **0.131** | **209×** |
+| v1 | ML on an early DSMC fragment | 0.337 pp | 0.140 dex | 2.7× |
+| v2 | + GRU ensemble | 0.241 pp | 0.128 dex | 2.0× |
+| v3 | fast theory replaces the DSMC fragment | 0.210 pp | 0.131 dex | 209× |
+| **v4** | **2× more data + borderline flag** | **0.157 pp** | **0.124 dex** | **211×** |
 
-- **Простые поправки к теории не работают.** Сдвиг или линейная поправка оставляют ошибку ~2 dex, а ML только по параметрам даёт 1.7 pp по f. Работает только сочетание теории и ML.
-- **Переключатель.** Где замораживания нет, теория точна, и модель опирается на неё. Это снижает ошибку T_r ещё на 7 %, а при f = 0 — на 24 %.
-- **Слабая заморозка.** При f < 1 % ошибка T_r около ×1.8. Это уровень случайности самого DSMC: два прогона с разными сидами расходятся так же.
+## Live demo
 
-Подробности, таблицы и все пункты ответа на фидбек: [`v3/README.md`](v3/README.md), [`v3/docs/STAGE_v3.md`](v3/docs/STAGE_v3.md).
+Move three sliders, get a forecast in about 0.1 s, then press **Run DSMC** and watch the real simulation check it.
 
-| | |
-|---|---|
-| ![](v3/figs/versions_v3.png) | ![](v3/figs/pred_vs_dsmc_v3.png) |
-| v1 → v2 → v3 на свежих тестах | итоговая модель против DSMC (тест 4) |
-| ![](v3/figs/ladder_v3.png) | ![](v3/figs/regimes_v3.png) |
-| от теории к теории + ML (кросс-валидация) | ошибка T_r по режимам: теория, ML, итог |
-| ![](v3/figs/tradeoff_v3.png) | ![](v3/figs/analyses_v3.png) |
-| точность против ускорения (тест 3) | скрининг, кривая обучения, экстраполяция, важность признаков |
-
----
-
-## Предыдущий результат (v2, независимый тест)
-
-Тест — 400 новых наборов параметров × 5 сидов = 2000 DSMC-прогонов. Модель их никогда не видела, тест использован один раз. В скобках — 95% доверительный интервал (бутстрап по наборам).
-
-| модель | что нужно на входе | ошибка f, pp | ошибка log₁₀ T_r(3000), dex | ускорение (медиана) |
-|---|---|---|---|---|
-| v1 (бустинг, история) | фрагмент DSMC до t = 10 | 0.337 (0.27–0.42) | 0.140 (0.12–0.16) | 2.7× |
-| **v2: ансамбль GRU + бустинг + теория** | фрагмент до t = 10 | **0.209** (0.16–0.26) | **0.117** (0.099–0.135) | 1.9× |
-| **v2: без DSMC** (параметры + двухтемп. теория) | только параметры | **0.301** (0.22–0.40) | 0.150 (0.13–0.17) | **7.2×** |
-| v2: GRU | фрагмент до t = 1 | 0.391 (0.31–0.48) | 0.139 (0.12–0.16) | 9.8× |
-| v2: GRU | фрагмент до t = 0.1 | 0.595 (0.48–0.72) | 0.157 (0.14–0.18) | 66× |
-| двухтемп. теория (без ML) | перезапуск с t = 10 | 4.99 | 2.15 | 2.1× |
-
-В ускорении учтено всё: расчёт фрагмента, решение уравнений теории (~1.6 с) и сам прогноз. Полная таблица: [`v2/results/test2_metrics.md`](v2/results/test2_metrics.md).
-
-**Три вывода**
-1. **Гибрид ML + физическая теория.** Двухтемпературная теория сама по себе при замораживании ошибается в T_r в ~100 раз (~2 dex). Но как вход для ML она даёт по f точность модели v1 вообще без DSMC (0.30 против 0.34 pp; по T_r 0.150 против 0.140 dex, разница в пределах погрешности) и в 7 раз быстрее полного расчёта.
-2. **История наблюдений помогает.** На коротких фрагментах GRU по всей истории снижает ошибку f в 2.3 раза по сравнению с бустингом: 0.39 против 0.89 pp при t = 1. В v1 на одинаковых наблюдаемых история тоже выигрывала у «последнего состояния» по f, но не по T_r.
-3. **Где предел точности.** Прогноз только по параметрам не может быть точнее разброса между случайными сидами одного набора: ~0.115 dex для T_r(3000) и ~0.094 pp для f (оценка по обучающим наборам; на тесте 0.109 / 0.077). Модель без DSMC близка к этому пределу по T_r (0.150). Модели с фрагментом видят «свою» реализацию и могут опускаться ниже: при t_obs = 30 ансамбль даёт 0.099 dex.
-
-| | |
-|---|---|
-| ![](v2/figs/tradeoff.png) | ![](v2/figs/pred_vs_dsmc_v2.png) |
-| точность против ускорения, все модели | прогноз против DSMC на тесте |
-| ![](v2/figs/v1_vs_v2.png) | ![](v2/figs/demo_v2.png) |
-| v1 против v2 | демо: фрагмент → прогноз → полный DSMC |
-
----
-
-## Как устроена папка
-
-```
-ML for AI CON/
-├── README.md                ← вы здесь
-├── КАК_ЗАПУСТИТЬ.txt        установка и запуск демо (на русском)
-├── report/                  report_v4.pdf — итоговый отчёт на русском (report.pdf — старый отчёт v1–v2)
-├── paper.pdf                исходная статья
-├── requirements-ml.txt      версии Python-пакетов
-│
-├── physica_a.submission/    исходный код статьи (DSMC dsmc2.py, теория theory.py, run_freeze.py)
-│                            изменение одно: в dsmc2.py добавлено логирование f(t), K(t) (extra=True),
-│                            траектории побитово те же; оригинал: logs/dsmc2.orig.py.bak
-│
-├── ── v1: первая версия (этапы 0–6) ──
-├── src/                     код v1: генератор датасета, признаки, модели, CV, оценка, графики, демо, GRU
-├── data/                    датасет: runs/ (10 035 прогонов), table3/ (воспроизведение табл. 3), split.json
-├── results/                 метрики v1 (metrics.md — таблица ошибок и времени), CV, теория, прогнозы
-├── models/                  обученные модели v1 (best.joblib, gru.pt)
-├── figs/                    графики v1
-├── docs/                    план работы и отчёты по этапам v1 (PLAN, STAGE_1…6)
-├── logs/                    логи расчётов
-│
-├── v4/                      четвёртая версия — ОСНОВНОЙ РЕЗУЛЬТАТ: прогноз без DSMC, 5207 наборов
-│   ├── README.md            подробности, все проверки и команды
-│   ├── src/                 обучение, оценка на тесте 5, кривые, проверка N = 40 000, флаг, демо, графики
-│   ├── results/             test5_metrics.md — главная таблица; cv_*.csv — кросс-валидация
-│   ├── models/              v4_models.joblib — итоговая модель (параметры + теория → f, T_r)
-│   ├── figs/                графики v4
-│   └── docs/                PREREG_v4.md (гипотезы до теста)
-│
-├── v3/                      третья версия (ответ на фидбек): прогноз без DSMC
-│   ├── README.md            что нового и все команды
-│   ├── src/                 быстрая теория, эксперименты по фидбеку, оценка на тестах 3 и 4, демо, графики
-│   ├── results/             test3_metrics.md, test4_metrics.md — главные таблицы; cv_*.csv — кросс-валидация
-│   ├── models/              v3_models.joblib — итоговая модель (параметры + теория → f, T_r)
-│   ├── figs/                графики v3
-│   └── docs/                STAGE_v3.md (итоги по пунктам фидбека), PREREG_v3*.md (гипотезы до тестов)
-│
-└── v2/                      вторая версия
-    ├── README.md            что нового в v2 и все команды
-    ├── src/                 код v2 (копия v1 + эксперименты, теор. признаки, финальные модели, демо)
-    ├── data/                новый тест (runs_test2), фрагменты с малым N, теория для всех наборов
-    ├── results/             test2_metrics.md — главная таблица; cv_*.csv — эксперименты на кросс-валидации
-    ├── models/              v2_models.joblib — три готовые модели (без DSMC / GRU t≤1 / ансамбль t≤10)
-    ├── figs/                графики v2
-    ├── docs/                STAGE_v2.md (итоги), PREREG.md (гипотезы до теста), AUDIT_v1.md (проверка v1)
-    └── logs/                логи расчётов v2
-```
-
----
-
-## Быстрый старт
-
-Нужны Python 3.12 и пакеты из `requirements-ml.txt`. Все команды запускаются из корня проекта. На Windows интерпретатор лежит в `.venv/Scripts/python.exe`.
-
-```
+```bash
 python -m venv .venv
-.venv/Scripts/python.exe -m pip install -r requirements-ml.txt
+.venv\Scripts\activate          # Windows;  source .venv/bin/activate on macOS/Linux
+pip install -r requirements-ml.txt -r requirements-demo.txt
+python -m streamlit run v4/src/demo_web.py          # web demo (browser)
+python v4/src/demo_v4.py --Tt0 100 --theta0 0.1 --mu_k 0.01 --seeds 1   # terminal demo
 ```
 
-**Демо v4 (основное)**: параметры → теория (~0.05 с) → прогноз → сравнение с полным DSMC на нескольких сидах (только для проверки). Подробная инструкция: [`КАК_ЗАПУСТИТЬ.txt`](КАК_ЗАПУСТИТЬ.txt).
-```
-.venv/Scripts/python.exe v4/src/demo_v4.py --Tt0 300 --theta0 0.2 --mu_k 0.012 --no-full   # только прогноз, ~1 с
-.venv/Scripts/python.exe v4/src/demo_v4.py --Tt0 300 --theta0 0.2 --mu_k 0.012 --seeds 3  # + проверка DSMC
-```
-Пример (точка не из обучения): v4 f = 1.21 %, T_r(3000) = 1.47·10⁻²; DSMC (3 сида) f = 1.15 %, T_r = 1.67·10⁻²; теория T_r = 2.6·10⁻⁷.
+For the conference we use an **offline portable build**: Python and all packages in one folder, started with `START_DEMO.bat` (web) or `START_TERMINAL.bat` (terminal). It is built by [`poster/src/build_portable.py`](poster/src/build_portable.py).
 
-**Демо v3**: `.venv/Scripts/python.exe v3/src/demo_v3.py --Tt0 500 --theta0 0.3 --mu_k 0.007 --seed 42`.
+## Repository map
 
-**Демо v2** — фрагмент → прогноз → сравнение с полным DSMC, ~20 с. Параметры можно задавать любые в диапазоне обучения: T_t(0) ∈ [1, 10⁴], θ₀ ∈ [0.01, 1], μ_k ∈ [0.003, 0.03].
-```
-.venv/Scripts/python.exe v2/src/demo_v2.py --Tt0 500 --theta0 0.3 --mu_k 0.007 --seed 42
-```
-Пример вывода (точка не из обучения):
-```
-1) no DSMC: theory + ML      error f  -0.48 pp   T_r x 1.06   speedup  18.2x
-2) GRU, fragment t<=1        error f  +1.04 pp   T_r x 1.01   speedup  10.0x
-3) ensemble, fragment t<=10  error f  -1.54 pp   T_r x 1.06   speedup   2.7x
-```
-Ускорение в демо — для одного прогона на ненагруженном ПК, поэтому оно отличается от медиан в таблице (те измерены для 2000 прогонов при нагрузке 14 процессов).
+| path | what it is |
+|---|---|
+| [`v4/`](v4/) | **final model**: training, evaluation on test 5, demo ([`v4/README.md`](v4/README.md)) |
+| [`v3/`](v3/), [`v2/`](v2/), [`src/`](src/) | earlier versions (v3, v2, v1), kept unchanged for comparison |
+| [`physica_a.submission/`](physica_a.submission/) | DSMC simulation and theory code of the source paper (physics unchanged) |
+| [`poster/`](poster/) | poster, figure scripts, portable demo builder |
+| [`materials/`](materials/) | poster and presentation PDFs |
+| [`docs/`](docs/) | plan and stage-by-stage notes; [`docs/ru/`](docs/ru/) has the Russian versions |
+| [`report/`](report/) | full technical report with every figure explained (in Russian) |
 
-Демо v1: `.venv/Scripts/python.exe src/demo.py --Tt0 100 --theta0 0.1 --mu_k 0.01` (сохранённая модель v1 — один сид из трёх, которые усреднялись в отчётных метриках v1).
+## Limitations
 
-## Воспроизведение с нуля
+- Free cooling only.
+- e, q and μ<sub>s</sub> are fixed.
+- The data is synthetic, with N = 20,000 grains.
+- The error grows to ×1.7–2.3 outside the training range.
+- Real powders, dense mixtures and industrial equipment need separate experimental validation.
 
-**v1** (≈ 3 ч счёта на 14 ядрах):
-```
-.venv/Scripts/python.exe src/run_regime.py --all                                  # таблица 3 статьи
-.venv/Scripts/python.exe src/gen_dataset.py --sets 0:2007 --seeds 5 --workers 14  # датасет, ~2.9 ч
-.venv/Scripts/python.exe src/cv.py                                                # кросс-валидация
-.venv/Scripts/python.exe src/theory_baseline.py                                   # теория на тесте
-.venv/Scripts/python.exe src/evaluate.py --tobs-main 10                           # тест v1 + модель
-.venv/Scripts/python.exe src/plots.py                                             # графики v1
-.venv/Scripts/python.exe src/plots_step6.py                                       # графики GRU и кривых v1
-.venv/Scripts/python.exe src/gru.py cv && .venv/Scripts/python.exe src/gru.py test     # GRU v1
-.venv/Scripts/python.exe src/curves.py cv && .venv/Scripts/python.exe src/curves.py test   # кривые T_t(t), T_r(t)
-```
-**v2** (≈ 2 ч): полный список команд по порядку — в [`v2/README.md`](v2/README.md).
+## References
 
-**v3** (≈ 2 ч, из них ~1.3 ч генерация двух тестов): команды — в [`v3/README.md`](v3/README.md).
-
-**v4** (≈ 3.5 ч генерации 12 000 прогонов + ~1 ч обучения и анализов): команды — в [`v4/README.md`](v4/README.md).
-
----
-
-## Данные и проверка
-
-- **Физика зафиксирована:** e = 0.98, β₀ = 0, q = 0.4, μ_s = 0.12, v_S = 1, p = 2, N = 20 000.
-- **Варьируются** T_t(0), θ₀ и μ_k, по логарифмической шкале вокруг режимов таблицы 3.
-- **Таблица 3 воспроизведена точно:** например, A — f = 0.170% против 0.17% в статье; D — 2.405% против 2.4%.
-- **Датасет:** в v4 для обучения 5207 наборов параметров × 5 сидов = 26 035 прогонов (~106 CPU-ч), плюс свежий тест 5 на 2000 прогонов. В v1 было 2007 наборов (10 035 прогонов); тесты 2–4 после использования добавлялись в обучение следующей версии.
-- **Наблюдаемые во фрагменте:** T_t, T_r, f(t) и K(t) = ⟨ω_x⁴⟩/⟨ω_x²⟩². Для гауссова распределения K ≈ 3, проверено.
-- **Разбиение по наборам параметров:** все сиды одного набора всегда в одной части.
-- **Будущих данных во входе нет.** Признаки, посчитанные по обрезанному фрагменту и по полному прогону, совпадают побитово. Демо дополнительно забивает NaN всё после t_obs.
-- **Модели выбирались только по кросс-валидации,** а каждый тест использован один раз. Гипотезы записаны до тестов: `v2/docs/PREREG.md`, `v3/docs/PREREG_v3*.md`, `v4/docs/PREREG_v4.md`.
-- **Проверки кода:**
-  - аудит v1 (`v2/docs/AUDIT_v1.md`);
-  - независимая проверка v2 перед тестом — нашла и исправила одну ошибку: автоматическую раннюю остановку бустинга;
-  - сохранённые модели v2 воспроизводят тестовые прогнозы с точностью < 10⁻⁶;
-  - v4: две независимые проверки всего проекта (утечек и неверных цифр не найдено); найдена и исправлена ошибка округления в кэше данных v2 (≤ 10⁻⁴ dex, на тесты не влияла); сохранённая модель v4 воспроизводит прогнозы теста 5 точно.
-
-## Ограничения
-
-- Только свободное охлаждение, без подогрева.
-- Варьируются 3 параметра, остальная физика зафиксирована. За пределами диапазона обучения прогноз ненадёжен, демо об этом предупреждает.
-- Одно число частиц, N = 20 000. Фрагмент с меньшим N (2000–5000) проверен как вариант удешевления.
-- f(3000) при f < 1% определяется несколькими десятками частиц, отсюда шум между сидами.
-- Подписи t_obs номинальные: фрагмент заканчивается на ближайшей точке сохранения, t ≈ 0.10 / 0.29 / 0.93 / 2.72 / 9.03 / 30.0 для t_obs = 0.1 / 0.3 / 1 / 3 / 10 / 30 (точка записывается на первом шаге DSMC после неё, поэтому, например, «30» — это до 30.06). Признаки, стоимость фрагмента и демо везде используют одну и ту же точку.
-- Ускорение измерено на одном ПК под одинаковой нагрузкой. Отдельный замер при малой нагрузке это подтвердил (`v2/results/bench_speed.csv`).
+1. O. Herbst, M. Huthmann, A. Zippelius, *Granular Matter* 2 (2000) 211–219.
+2. N.V. Brilliantov, T. Pöschel, *Kinetic Theory of Granular Gases*, OUP, 2004.
+3. P.K. Haff, *J. Fluid Mech.* 134 (1983) 401–430.
+4. G.A. Bird, *Molecular Gas Dynamics and the Direct Simulation of Gas Flows*, Clarendon, 1994.
+5. T.A. Tazhimov, A.R. Sharden, I.T. Alishirov, *Rotational freezing and history-dependent relaxation in a dilute granular gas with velocity-dependent Coulomb–Amontons friction*, SSRN preprint 7557198.
+6. O.R. Walton, in: *Particulate Two-Phase Flow*, Butterworth-Heinemann, 1993, 884–911.
+7. F. Pedregosa et al., Scikit-learn, *JMLR* 12 (2011) 2825–2830.
+8. A. Paszke et al., PyTorch, *NeurIPS* 32 (2019) 8024–8035.

@@ -25,3 +25,33 @@ v4/data/frag_*.npz
 v4/data/exact/
 v4/data/nscan/
 v4/models/v4_curves.joblib
+
+# portable demo build (1.8 GB, rebuilt by poster/src/build_portable.py)
+demo_portable/
+
+# personal prep notes, drafts and copies (kept locally, not published)
+FEEDBACK.txt
+Pitch_*.md
+QA_cheatsheet.md
+/Demo_GUI.md
+Project_Guide_RU.pdf
+/A0_portrait.pdf
+/Poster_A0.pdf
+poster/poster_A0.pdf
+Kinetra AI pr.pdf
+Презентация*.pdf
+ТРЕБОВАНИЯ*.txt
+poster/guide/
+poster/template/
+poster/text/
+poster/logs/
+poster/poster_v1.html
+poster/poster_A0_v1.pdf
+poster/research_posters.md
+logs/*_e2e*.log
+logs/portable_*
+logs/gui*.log
+logs/apptest.log
+logs/web_test.log
+logs/pip_*.log
+logs/usb_copy.log
